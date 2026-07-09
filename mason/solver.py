@@ -4,7 +4,6 @@ import itertools
 import networkx as nx
 import sympy as sp
 from .typing_defs import *
-from .visualize import  *
 
 class BaseSFGSolver(ABC):
     """
