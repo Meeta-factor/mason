@@ -238,3 +238,180 @@ $$\frac{1}{G}=1-\sum L_i+\sum L_iL_j-\sum L_iL_jL_k+\cdots=0$$
 ## 📜 License
 
 This project is licensed under the MIT License.
+
+---
+
+## 📖 数据格式与 API
+
+信号流图使用字典描述，其中每条边均为 `(起点, 终点, 增益)`。增益可以是
+`SymPy` 表达式，也可以是能够被 `sympy.sympify` 解析的字符串，例如
+`"G1"`、`"-H"`、`"1/(s+1)"` 或 `"G1*G2"`。
+
+### SISO 输入格式
+
+```python
+data = {
+    "edges": [
+        ("R", "x", "G"),
+        ("x", "C", "1/(s+1)"),
+        ("C", "x", "-H"),
+    ],
+    "source": "R",
+    "sink": "C",
+}
+```
+
+使用 Mason 公式求解：
+
+```python
+from mason.solver import MasonSolver
+
+solver = MasonSolver()
+solver.load_from_dict(data)
+T, info = solver.solve()
+
+print(T)  # G/(H + s + 1)
+```
+
+也可以不预先设置输入、输出节点，直接计算任意两节点之间的传递函数：
+
+```python
+T, info = solver.transfer_function("R", "C", expand_result=True)
+```
+
+`expand_result=True` 会展开最终的符号表达式。对于包含扰动节点的图，可使用：
+
+```python
+Td, info = solver.disturbance_transfer_function("D", "C")
+```
+
+### MIMO 输入格式
+
+MIMO 系统以输出为行、输入为列构成传递矩阵。`info["entry_info"]` 保存了
+每个 `(sink, source)` 元素的完整 Mason 推导信息。
+
+```python
+from mason.solver import MasonSolver, MIMOSFGSolver
+
+solver = MIMOSFGSolver(MasonSolver)
+solver.load_from_dict({
+    "edges": [
+        ("R1", "C1", "G11"),
+        ("R1", "C2", "G12"),
+        ("R2", "C1", "G21"),
+        ("R2", "C2", "G22"),
+    ],
+    "sources": ["R1", "R2"],
+    "sinks": ["C1", "C2"],
+})
+
+G, info = solver.solve()
+G_c1_r2 = info["entry_info"][("C1", "R2")]["TransferFunction"]
+```
+
+### Shannon-Happ 求解
+
+`ShannonHappSolver` 会临时添加一条从输出回到输入、增益为 `1/T` 的支路，
+构造特征方程后对 `T` 进行符号求解。其输入格式与 SISO Mason 相同。
+
+```python
+from mason.solver import ShannonHappSolver
+
+solver = ShannonHappSolver()
+solver.load_from_dict(data)
+T, info = solver.solve(T_symbol="T")
+```
+
+如需用 Shannon-Happ 方法逐元素计算 MIMO 矩阵，可将其作为 MIMO 包装器的后端：
+
+```python
+solver = MIMOSFGSolver(ShannonHappSolver)
+```
+
+---
+
+## 🔍 结果展示
+
+求解方法均返回 `(result, info)`。`info` 包含前向通路、回路、非接触回路组合、
+系统行列式和最终传递函数，可在 Jupyter Notebook 中用 `show_result` 展示：
+
+```python
+from mason.visualize import show_result
+
+show_result(info)                 # SISO Mason 或 Shannon-Happ
+show_result(info, entry=("C1", "R2"))  # MIMO 的指定矩阵元素
+```
+
+MIMO 的 `entry` 也支持从零开始的矩阵索引，例如 `entry=(0, 1)`。
+
+---
+
+## 🔄 转换为 python-control 模型
+
+`mason.adapters.control` 可将只含拉普拉斯变量 `s` 的数值化 SymPy 传递矩阵转换为
+`python-control` 的传递函数或状态空间模型。符号参数必须通过 `subs_dict` 全部替换。
+
+```python
+import sympy as sp
+from mason.adapters.control import matrix_to_control_ss
+
+s = sp.Symbol("s")
+Gsym = sp.Matrix([[10 / (s + 2)]])
+sys = matrix_to_control_ss(Gsym, s, minimal=True)
+
+A, B, C, D = sys.A, sys.B, sys.C, sys.D
+```
+
+可使用 `matrix_to_control_tf` 获得 `python-control` 传递函数对象，或使用
+`matrix_to_ss_matrices` 直接获得 `(A, B, C, D)` 矩阵。
+
+---
+
+## 🌐 Web 界面
+
+项目内置 Streamlit 页面，支持手动输入图数据或上传边列表 CSV，运行：
+
+```bash
+streamlit run app.py
+```
+
+CSV 至少需要起点、终点与增益三列。列名可使用以下任一种组合：
+
+```csv
+start,end,gain
+R,x1,G1
+x1,C,G2
+```
+
+起点列也可命名为 `from` 或 `u`，终点列也可命名为 `to` 或 `v`，增益列也可命名为
+`G` 或 `weight`。SISO 模式需额外指定 `source` 与 `sink`；MIMO 模式需指定
+`sources` 与 `sinks`。
+
+---
+
+## 🖼️ 从 CSV 生成 TikZ 图
+
+`mason/tikz/mason_build.py` 能将 `start,end,gain` 格式的 CSV 转为独立的 TikZ/LaTeX
+文档，并按常见的主通道、反馈、交叉耦合和双支路命名自动布局：
+
+```bash
+python mason/tikz/mason_build.py mason/tikz/loop3.csv
+pdflatex mason/tikz/loop3.tex
+```
+
+可指定输出文件：
+
+```bash
+python mason/tikz/mason_build.py input.csv output.tex
+```
+
+生成 PDF 需要可用的 LaTeX 环境，以及包含 TikZ 的 `texlive-extra`。
+
+---
+
+## ⚠️ 使用限制
+
+* 图内部使用 `networkx.DiGraph` 表示，同一对节点只能保留一条边；重复添加会覆盖原增益。
+* 若输入到输出之间不存在前向通路，求解器会抛出 `ValueError`。
+* Shannon-Happ 方法要求原图中不存在 `sink -> source` 的边，否则临时闭环边会与其冲突。
+* 回路与互不接触回路组合通过枚举获得，节点和回路较多时计算量会快速增长，适合教学、验证和中小规模的符号分析。
