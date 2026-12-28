@@ -29,13 +29,12 @@ function add(row) {
 }
 function read() {
   const edges=Array.from($('rows').children,line=>Array.from(line.querySelectorAll('input'),i=>i.value));
-  return {caseId:activeCase,src:$('src').value,dst:$('dst').value,verify:$('verify').checked,edges};
+  return {caseId:activeCase,src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
 }
 function load(data) {
   activeCase=data.caseId||'';
   $('track').scrollLeft=0;
-  $('src').value=data.src;
-  $('dst').value=data.dst;
+  for(const id of ['src','dst']) $(id).value=names(data[id]).join('\n');
   $('verify').checked=data.verify;
   $('rows').replaceChildren();
   data.edges.forEach(add);
@@ -49,6 +48,7 @@ function show(result) {
 }
 function change() {
   const data=read();
+  for(const id of ['src','dst']) $(id).rows=Math.min(5,$(id).value.split('\n').length);
   labelCase(data);
   $('add').disabled=data.edges.length>=32;
   $('error').hidden=true;
@@ -71,6 +71,18 @@ function draw(data) {
   const g=$('graph');
   g.replaceChildren();
   $('count').textContent=nodes.length+' 节点 · '+edges.length+' 支路';
+  const colors=['#91efce','#ffc16b'];
+  const defs=svg(g,'defs',{});
+  colors.forEach((c,i)=>{
+    const m=svg(defs,'marker',{id:'tip'+i,markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:'auto'});
+    svg(m,'path',{d:'M0 0L7 3.5L0 7Z',fill:c});
+  });
+  const text=(a,b,t,fill,size=13)=>svg(g,'text',{x:a,y:b,fill,'font-size':size,'text-anchor':'middle','font-family':'monospace','font-weight':600,stroke:'#103c3a','stroke-width':5,'paint-order':'stroke'},t);
+  if(nodes.length&&(first.length>1||last.length>1)){
+    g.setAttribute('viewBox',drawPorts(g,first,last,nodes,edges,colors,text).join(' '));
+    resizeDiagram();
+    return;
+  }
   const step=Math.max(92,...edges.map(e=>Math.min(164,e[2].length*8+46)),...nodes.map(n=>n.length*14+50));
   const width=Math.max($('track').clientWidth,(nodes.length-1)*step+88);
   const x=n=>nodes.length===1?width/2:44+nodes.indexOf(n)*(width-88)/(nodes.length-1);
@@ -90,15 +102,8 @@ function draw(data) {
     return {l,r,back,label,lane};
   });
   const y=52+lanes[0].length*35, height=y+55+lanes[1].length*34;
-  g.setAttribute('width',width);g.setAttribute('height',height);
-  $('hint').textContent=width>$('track').clientWidth?'左右滑动查看':'随输入更新';
-  const colors=['#91efce','#ffc16b'];
-  const defs=svg(g,'defs',{});
-  colors.forEach((c,i)=>{
-    const m=svg(defs,'marker',{id:'tip'+i,markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:'auto'});
-    svg(m,'path',{d:'M0 0L7 3.5L0 7Z',fill:c});
-  });
-  const text=(a,b,t,fill,size=13)=>svg(g,'text',{x:a,y:b,fill,'font-size':size,'text-anchor':'middle','font-family':'monospace','font-weight':600,stroke:'#103c3a','stroke-width':5,'paint-order':'stroke'},t);
+  g.setAttribute('viewBox',[0,0,width,height].join(' '));
+  resizeDiagram();
   if(!nodes.length) text(width/2,y+5,'在下方添加第一条支路','#d3e8e5');
   const labels=[];
   for(const {l,r,back,label,lane} of links){
@@ -230,7 +235,7 @@ function render(a) {
   $('entry').hidden=!many;
   detail();
   show(true);
-  if($('graph').getBoundingClientRect().height>260) $('results').scrollIntoView();
+  if(!$('viewer').open && $('graph').getBoundingClientRect().height>260) $('results').scrollIntoView();
 }
 function fail(message) {
   $('error').textContent=message;
@@ -261,8 +266,13 @@ $('add').onclick=()=>{const line=add(['','','']);change();line.firstChild.focus(
 $('back').onclick=()=>show(false);
 $('copy').onclick=()=>Mason.copy(answer.text);
 $('latex').onclick=()=>Mason.copy(answer.latex);
-window.onresize=()=>draw(read());
-for(const id of ['src','dst']) $(id).autocapitalize='off';
+const resizeDiagram=installViewer();
+for(const id of ['src','dst']){
+  $(id).onblur=()=>{
+    $(id).value=names($(id).value).join('\n');
+    $(id).rows=Math.min(5,$(id).value.split('\n').length);
+  };
+}
 const examples=JSON.parse(Mason.examples());
 let activeCase='', previous=null;
 

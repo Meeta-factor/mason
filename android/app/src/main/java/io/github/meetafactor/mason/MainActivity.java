@@ -11,6 +11,9 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.os.Build;
 import android.webkit.*;
 import android.widget.FrameLayout;
 import android.widget.Toast;
@@ -84,6 +87,7 @@ public final class MainActivity extends Activity {
             .replace("<!-- katex-css -->", "<style>" + asset("katex.css") + "</style>")
             .replace("<!-- katex-js -->", "<script>" + asset("katex.js") + "</script>")
             .replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + asset("style.css") + "</style>")
+            .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -136,7 +140,57 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean expanded;
+    // Registered only while the diagram is open, so normal Back still belongs to Android.
+    private final class DiagramBack implements android.window.OnBackInvokedCallback {
+        @Override public void onBackInvoked() { closeDiagram(); }
+    }
+    private DiagramBack diagramBack;
+
+    private void closeDiagram() {
+        if (page != null) page.evaluateJavascript("window.closeDiagram()", null);
+    }
+
+    @Override public void onBackPressed() {
+        if (expanded) closeDiagram();
+        else super.onBackPressed();
+    }
+
+    private void expandDiagram(boolean open) {
+        if (page == null || expanded == open) return;
+        expanded = open;
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (open) {
+                diagramBack = new DiagramBack();
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, diagramBack);
+            } else {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(diagramBack);
+                diagramBack = null;
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            if (open) {
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                bars.hide(WindowInsets.Type.systemBars());
+            } else {
+                bars.show(WindowInsets.Type.systemBars());
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_BARS_BY_TOUCH);
+            }
+        } else {
+            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            if (open) flags |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
+            getWindow().getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
     private final class Local {
+        @JavascriptInterface public void expandDiagram(boolean open) {
+            runOnUiThread(() -> MainActivity.this.expandDiagram(open));
+        }
         @JavascriptInterface public String examples() { return asset("examples.json"); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public boolean autoUpdate() { return draft.getBoolean("autoUpdate", false); }
@@ -185,6 +239,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (expanded) expandDiagram(false);
         page.removeJavascriptInterface("Mason");
         page.destroy();
         page = null;
