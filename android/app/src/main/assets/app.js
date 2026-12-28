@@ -32,6 +32,7 @@ function read() {
   return {caseId:activeCase,src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
 }
 function load(data) {
+  selectedEdge=-1;
   activeCase=data.caseId||'';
   $('track').scrollLeft=0;
   for(const id of ['src','dst']) $(id).value=names(data[id]).join('\n');
@@ -47,6 +48,7 @@ function show(result) {
   window.scrollTo(0,0);
 }
 function change() {
+  selectedEdge=-1;
   const data=read();
   for(const id of ['src','dst']) $(id).rows=Math.min(5,$(id).value.split('\n').length);
   labelCase(data);
@@ -71,23 +73,26 @@ function draw(data) {
   const g=$('graph');
   g.replaceChildren();
   $('count').textContent=nodes.length+' 节点 · '+edges.length+' 支路';
+  const metrics=measureGains(edges);
+  const sizes=[...metrics.values()];
   const colors=['#91efce','#ffc16b'];
   const defs=svg(g,'defs',{});
-  colors.forEach((c,i)=>{
-    const m=svg(defs,'marker',{id:'tip'+i,markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:'auto'});
+  [...colors,"#fff17d"].forEach((c,i)=>{
+    const m=svg(defs,'marker',{id:'tip'+i,markerWidth:i===2?5:7,markerHeight:i===2?5:7,viewBox:"0 0 7 7",refX:6,refY:3.5,orient:'auto'});
     svg(m,'path',{d:'M0 0L7 3.5L0 7Z',fill:c});
   });
   const text=(a,b,t,fill,size=13)=>svg(g,'text',{x:a,y:b,fill,'font-size':size,'text-anchor':'middle','font-family':'monospace','font-weight':600,stroke:'#103c3a','stroke-width':5,'paint-order':'stroke'},t);
   if(nodes.length&&(first.length>1||last.length>1)){
-    g.setAttribute('viewBox',drawPorts(g,first,last,nodes,edges,colors,text).join(' '));
+    g.setAttribute('viewBox',drawPorts(g,first,last,nodes,edges,colors,text,metrics).join(' '));
+    highlightEdge(selectedEdge);
     resizeDiagram();
     return;
   }
-  const step=Math.max(92,...edges.map(e=>Math.min(164,e[2].length*8+46)),...nodes.map(n=>n.length*14+50));
+  const step=Math.max(92,...sizes.map(m=>m.w+56),...nodes.map(n=>n.length*14+50));
   const width=Math.max($('track').clientWidth,(nodes.length-1)*step+88);
   const x=n=>nodes.length===1?width/2:44+nodes.indexOf(n)*(width-88)/(nodes.length-1);
   const lanes=[[],[]];
-  const links=edges.map(([a,b,label])=>{
+  const links=edges.map(([a,b,label],index)=>{
     const l=x(a),r=x(b),back=l>=r;
     const start=l-1,end=r+1;
     let lane=0;
@@ -99,34 +104,37 @@ function draw(data) {
       used[lane].push(range);
       lane++;
     }
-    return {l,r,back,label,lane};
+    return {l,r,back,label,lane,index,a,b};
   });
-  const y=52+lanes[0].length*35, height=y+55+lanes[1].length*34;
-  g.setAttribute('viewBox',[0,0,width,height].join(' '));
-  resizeDiagram();
+  const gap=Math.max(36,...sizes.map(m=>m.h+13));
+  const y=gap+12+lanes[0].length*gap, height=y+gap+12+lanes[1].length*gap;
   if(!nodes.length) text(width/2,y+5,'在下方添加第一条支路','#d3e8e5');
   const labels=[];
-  for(const {l,r,back,label,lane} of links){
+  for(const {l,r,back,label,lane,index,a,b} of links){
     const c=colors[+back], dir=back?1:-1;
-    const h=(lane-1)*34+51;
-    let d='M'+(l+17)+' '+y+' H'+(r-20),ty=y-10;
+    const h=lane*gap+16,offset=metrics.get(label).h/2+4;
+    let d='M'+(l+17)+' '+y+' H'+(r-20),ty=y-offset;
     if(lane){
       const start=y+dir*14,peak=y+dir*(h-14)*4/3+dir*14;
       const dx=back?-9:9;
       d='M'+(l+dx)+' '+start+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-dx)+' '+(start+dir*3);
-      ty=y+dir*(h+11)+5;
+      ty=y+dir*(h+offset);
     }
-    svg(g,'path',{d,fill:'none',stroke:c,'stroke-width':1.8,'marker-end':'url(#tip'+(+back)+')'});
-    labels.push([(l+r)/2,ty,label.length>15?label.slice(0,13)+'…':label||'?',c]);
+    branch(g,index,a,b,label,d,c,back);
+    labels.push([index,label,(l+r)/2,ty,c]);
   }
-  labels.forEach(label=>text(...label));
+  labels.forEach(label=>putGain(g,metrics,...label));
   for(const n of nodes){
     const port=first.includes(n)||last.includes(n);
-    svg(g,'circle',{cx:x(n),cy:y,r:16,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6});
+    svg(g,'circle',{'data-node':n,cx:x(n),cy:y,r:16,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6});
     const t=text(x(n),y+5,n,port?'#103c3a':'white',n.length>3?11:14);
     t.setAttribute('stroke','none');
     if(n.length>3){t.setAttribute('textLength',28);t.setAttribute('lengthAdjust','spacingAndGlyphs');}
   }
+  const box=g.getBBox(),left=Math.min(0,box.x-10),right=Math.max(width,box.x+box.width+10);
+  g.setAttribute('viewBox',[left,0,right-left,height].join(' '));
+  highlightEdge(selectedEdge);
+  resizeDiagram();
 }
 function step(title) {
   const el=make('section',$('detail'));
@@ -267,6 +275,8 @@ $('back').onclick=()=>show(false);
 $('copy').onclick=()=>Mason.copy(answer.text);
 $('latex').onclick=()=>Mason.copy(answer.latex);
 const resizeDiagram=installViewer();
+installPicking();
+
 for(const id of ['src','dst']){
   $(id).onblur=()=>{
     $(id).value=names($(id).value).join('\n');
@@ -338,6 +348,7 @@ $('undoCase').onclick=()=>{
 };
 const saved=Mason.restore();
 load(saved?JSON.parse(saved):{...examples.base,caseId:'base',verify:true});
+document.fonts.ready.then(()=>{if(!$('viewer').open) draw(read());});
 // The update panel cannot navigate the calculator WebView to a remote page.
 const panel=$('updatePanel');
 let updateState='idle';

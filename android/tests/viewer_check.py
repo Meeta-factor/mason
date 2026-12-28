@@ -77,6 +77,79 @@ def check(page, apk):
         assert not page.evaluate('full')
     assert count > 0
 
+    def tap_path(i, fraction=0.96):
+        point = page.evaluate("""([i, t])=>{
+            const path=document.querySelectorAll('.branch')[i];
+            const p=path.getPointAtLength(t*path.getTotalLength()).matrixTransform(path.getScreenCTM());
+            return [p.x,p.y];
+        }""", [i, fraction])
+        page.touchscreen.tap(*point)
+
+    def selected(i):
+        assert page.evaluate('selectedEdge') == i
+        assert page.locator('.branch.lit').count() == (i >= 0)
+        assert page.locator('.gainBox.lit').count() == (i >= 0)
+        if i >= 0:
+            path = page.locator('.branch').nth(i)
+            ends = {path.get_attribute('data-from'), path.get_attribute('data-to')}
+            assert path.get_attribute('marker-end') == 'url(#tip2)'
+            assert page.locator('.endNode').count() == len(ends)
+            assert page.locator('#picked .katex').count() == 1
+
+    rotate(851, 393)
+    # Every valid branch gets math, including fractions, subscripts and feedback.
+    for key, case in catalog.items():
+        if 'error' in case:
+            continue
+        page.evaluate("""c=>load({...c,verify:true})""", case)
+        assert page.locator('.branch').count() == len(case['edges']), key
+        assert page.locator('.gainBox .katex').count() == len(case['edges']), key
+        assert page.evaluate("""()=>[...document.querySelectorAll('.gainBox')].every(b=>{
+            const v=document.querySelector('#graph').viewBox.baseVal, r=b.getBBox();
+            return r.x>=v.x-1 && r.y>=v.y-1 && r.x+r.width<=v.x+v.width+1 &&
+                   r.y+r.height<=v.y+v.height+1;
+        })"""), key
+
+        # Check narrow arrows separately from labels, including converging paths.
+        page.evaluate("document.querySelector('#expand').click()")
+        assert page.evaluate('''()=>[...document.querySelectorAll('.branch')].every((path,i)=>{
+            const p=path.getPointAtLength(.99*path.getTotalLength()).matrixTransform(path.getScreenCTM());
+            const r=document.querySelectorAll('.gainBox')[i].getBoundingClientRect();
+            return edgeAt(p.x,p.y)===i && edgeAt(r.x+r.width/2,r.y+r.height/2)===i;
+        })'''), key
+        page.evaluate("window.closeDiagram()")
+    rotate(393, 851)
+    pick('sys')
+    assert page.locator('.gainBox .mfrac').count() == 1
+    tap_path(1)
+    selected(1)
+    page.locator('.gainBox').nth(1).tap()
+    selected(-1)
+    tap_path(2, 0.5)
+    selected(2)
+    page.click('#expand')
+    rotate(851, 393)
+    selected(2)
+    page.touchscreen.tap(20, 90)
+    selected(-1)
+    page.click('#collapse')
+    pick('matrix')
+    page.click('#expand')
+    assert page.locator('.gainBox .msupsub').count() == 4
+    for i in range(4):
+        tap_path(i)
+        selected(i)
+    page.click('#collapse')
+    pick('sep')
+    page.click('#expand')
+    loops = page.evaluate("""()=>[...document.querySelectorAll('.branch')].flatMap(
+        (p,i)=>p.dataset.from===p.dataset.to?[i]:[])""")
+    assert len(loops) == 2
+    for i in loops:
+        tap_path(i, 0.5)
+        selected(i)
+    page.click('#collapse')
+
     pick('load')
     page.click('#expand')
     session = page.context.new_cdp_session(page)
@@ -88,6 +161,8 @@ def check(page, apk):
     def width():
         return page.locator('#graph').bounding_box()['width']
 
+    tap_path(1)
+    selected(1)
     initial = width()
     touch('touchStart', 395, 455)
     for dx in (20, 40, 70, 90, 120):
@@ -102,11 +177,12 @@ def check(page, apk):
     page.wait_for_function("x=>document.querySelector('#track').scrollLeft>x+40", arg=left)
     rotate(393, 851)
     fitted()
+    selected(1)
     page.keyboard.press('Escape')
     page.wait_for_function('!window.full')
     assert page.is_visible('#editor')
     assert not errors, errors
-    print(f'{count} multi-port models, rotation, pinch, drag, reset and exit passed')
+    print(f'{count} multi-port models, branch math, selection, rotation, pinch, drag and exit passed')
 
 
 if __name__ == '__main__':

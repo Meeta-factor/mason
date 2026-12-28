@@ -9,8 +9,12 @@ android {
         applicationId 'io.github.meetafactor.mason'
         minSdk 26
         targetSdk 35
-        versionCode 5
-        versionName '0.5.0'
+        versionCode 6
+        versionName '0.6.0'
+        // Optional parallel install for test builds signed with a different key.
+        def preview = project.hasProperty('masonPreview')
+        if (preview) applicationIdSuffix '.preview'
+        manifestPlaceholders = [appLabel: preview ? 'Mason Solver Preview' : 'Mason Solver']
         ndk { abiFilters (project.findProperty('masonAbi') ?: 'arm64-v8a') }
     }
     compileOptions {

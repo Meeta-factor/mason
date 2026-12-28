@@ -29,10 +29,11 @@
 <div id="plotSlot">
 <section class="plot" id="plot">
  <div class="row"><strong id="plotTitle">信号流图</strong><span id="count"></span>
+  <div id="picked" aria-live="polite" hidden></div>
   <button id="expand" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3V8M12 3H17V8M3 12V17H8M17 12V17H12"/></svg>全屏</button>
   <button id="collapse" aria-label="退出全屏">×　退出</button>
  </div>
- <div class="track" id="track"><svg id="graph" role="img" aria-label="信号流图"></svg></div>
+ <div class="track" id="track"><svg id="graph" role="group" aria-label="信号流图"></svg></div>
  <div class="legend"><span>正向支路</span><span>返回支路</span><small id="hint">随输入更新</small></div>
  <div id="zoomBar">
   <button id="minus" aria-label="缩小">−</button><output id="scale"></output><button id="plus" aria-label="放大">＋</button>
@@ -49,7 +50,7 @@
  <div id="rows"></div>
  <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
  <details><summary>怎么输入模型？</summary>
- 每行填一条有向支路。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。相同起终点的支路请先合并。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
+ 每行填一条有向支路。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。相同起终点的支路请先合并。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>

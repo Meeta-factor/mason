@@ -2,6 +2,12 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 支路公式与高亮
+
+0.6.0 在信号流图中使用离线 KaTeX 排版支路增益。支路表仍填写 `G1/(s^2+1)`、`-H_2` 等计算表达式，图上会显示分式、上标和下标。编辑时尚未写完的表达式会暂时显示原文。公式预览只负责排版，求解仍使用 Python 端的校验与计算。
+
+轻点箭头、连线或公式，选中的支路、增益和两端节点会以黄色突出显示，图顶端显示支路方向和完整增益。点另一条支路切换，点同一条或空白处清除。多条支路交叉时，可以直接点公式。旋转、全屏缩放和拖动保留选中状态，编辑模型或切换算例会清除高亮。
+
 ## 信号流图与全屏
 
 从 0.5.0 起，多输入或多输出的模型在图的左侧纵向排列输入，右侧纵向排列输出。输入顺序对应矩阵列，输出顺序对应矩阵行。端口编辑框每行填写一个节点，也可以粘贴以逗号或空格分隔的列表。中间节点按到输出的最短有向距离分层。支路增益的正负以标注为准，颜色只表示连线方向。
@@ -27,9 +33,9 @@
 
 仅推送分支代码不会触发更新。维护者需按以下约定创建 GitHub Release。
 
-1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `6` 和 `0.6.0`。
+1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `7` 和 `0.7.0`。
 2. 构建 ARM64 包，核对包名和签名证书。用于覆盖现有安装的 APK 必须沿用原签名，签名私钥不得提交仓库。可用 Android Build Tools 的 `apksigner verify --print-certs` 比较新旧 APK。
-3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.6.0`。上传 `MasonSolver-0.6.0-arm64.apk` 或 `MasonSolver-0.6.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
+3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.7.0`。上传 `MasonSolver-0.7.0-arm64.apk` 或 `MasonSolver-0.7.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
 4. 客户端从最近 100 条发布记录中按数字版本选取最高的兼容条目，忽略草稿、预发布、其他架构和非本仓库下载地址。若没有符合条件的 APK，会明确提示暂无可用安装包。
 
 可用 JDK 17+ 和 `org.json:json:20250517` 在仓库根目录运行更新逻辑测试。将 `JSON_JAR` 指向本地依赖文件。附加 `--live` 可额外访问实际发布接口。
@@ -76,6 +82,8 @@ cd android
 # .\gradlew.bat :app:assembleDebug
 ```
 
+在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Preview（包名 `io.github.meetafactor.mason.preview`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
+
 默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
 
 ## 实现与测试
@@ -92,7 +100,7 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 ```
 
 
-在仓库根目录用 Playwright 加载 APK 内的网页和算例，检查多端口排列、触控缩放、拖动、旋转与退出。此测试模拟 Android 接口，系统栏和系统返回手势需另外在设备上验证。可设置环境变量 `CHROMIUM` 指向本机 Chromium 可执行文件。
+在仓库根目录用 Playwright 加载 APK 内的网页和算例，检查支路公式排版、箭头与公式的点选、多端口排列、触控缩放、拖动、旋转与退出。此测试模拟 Android 接口，系统栏和系统返回手势需另外在设备上验证。可设置环境变量 `CHROMIUM` 指向本机 Chromium 可执行文件。
 
 ```bash
 python3.12 -m pip install playwright

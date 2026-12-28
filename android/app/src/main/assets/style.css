@@ -16,7 +16,7 @@ header {height:67px}
 .samples select {position:absolute;inset:0;width:100%;opacity:0}
 .plot {padding:13px 0 11px;background-color:#103c3a;background-image:radial-gradient(#ffffff18 .9px,transparent 1px);background-size:15px 15px;border-radius:19px;color:white}
 .plot .row,.legend {padding:0 16px}
-.plot .row span {color:#c1dbd6;font-size:12px}
+.plot .row > span {color:#c1dbd6;font-size:12px}
 .track {overflow-x:auto}
 #graph {display:block;margin:auto}
 .legend {justify-content:flex-start;gap:14px;font-size:11px;color:#d5e5e0}
@@ -123,7 +123,7 @@ footer span {font-size:20px;margin-left:8px}
 #zoomBar #fit {font-size:14px;padding:0 12px;color:#91efce}
 #scale {width:52px;text-align:center;font:14px monospace}
 @media(max-width:660px){#viewer .legend {display:none}}
-@media(max-width:355px){.plot .row {gap:6px;padding:0 12px}.plot .row span {font-size:11px}}
+@media(max-width:355px){.plot .row {gap:6px;padding:0 12px}.plot .row > span {font-size:11px}}
 @media(orientation:landscape){
  body,footer {max-width:1080px}
  header {height:50px}
@@ -133,3 +133,25 @@ footer span {font-size:20px;margin-left:8px}
  #viewer .legend {top:13px}
  #zoomBar {margin-top:0}
 }
+
+.gainProbe {position:fixed;top:0;left:0;visibility:hidden;pointer-events:none}
+.gainMath {display:block;white-space:nowrap;width:max-content;line-height:1.25;font-size:14px;font-family:monospace}
+.gainMath .katex {font-size:1.14em}
+.gainBox {overflow:visible;cursor:pointer}
+.gainBox .gainMath {display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:5px;background:#103c3a}
+.branch {cursor:pointer;outline:none}
+.branch:focus-visible {stroke:white;stroke-width:3}
+.selecting .branch:not(.lit),.selecting .gainBox:not(.lit) {opacity:.24}
+.selecting circle:not(.endNode) {opacity:.48}
+.branch.lit {stroke:#fff17d;stroke-width:3.3}
+.endNode {stroke:#fff17d;stroke-width:3.5}
+.gainBox.lit .gainMath {background:#fff17d;color:#103c3a}
+#picked {align-items:center;display:flex;gap:14px;overflow:auto;min-width:0;white-space:nowrap;color:#fff17d}
+#picked>* {flex:none}
+#picked strong {font-size:14px}
+#picked .gainMath {padding:3px 2px}
+.selecting #plotTitle,.selecting #count,#viewer .selecting .legend {display:none}
+.plot .row button {flex:none}
+.plot .row {min-height:48px}
+#picked {max-height:48px}
+#picked .gainMath {max-height:48px;overflow:auto}

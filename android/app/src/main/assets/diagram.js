@@ -1,6 +1,6 @@
 'use strict';
 // Pin ports in matrix order. Ignore feedback during ranking only, never in the solver.
-function portLayout(first,last,nodes,edges) {
+function portLayout(first,last,nodes,edges,metrics) {
   const inputs=[...new Set(first)].filter(n=>nodes.includes(n));
   const outputs=[...new Set(last)].filter(n=>nodes.includes(n)&&!inputs.includes(n));
   const inner=nodes.filter(n=>!inputs.includes(n)&&!outputs.includes(n));
@@ -23,10 +23,12 @@ function portLayout(first,last,nodes,edges) {
     if(column.length) cols.push(column);
   }
   cols.push(outputs);
-  const pitch=cols.length===2?Math.max(238,90*Math.max(inputs.length,outputs.length)):
-    Math.max(130,...edges.map(e=>Math.min(e[2].length,15)*8+66));
+  const sizes=[...metrics.values()], maxW=Math.max(0,...sizes.map(m=>m.w));
+  const maxH=Math.max(0,...sizes.map(m=>m.h));
+  const pitch=cols.length===2?Math.max(238,90*Math.max(inputs.length,outputs.length),maxW*2+90):
+    Math.max(130,maxW+86);
   const rows=Math.max(2,...cols.map(c=>c.length));
-  const depth=(rows-1)*(rows===2?116:86);
+  const depth=(rows-1)*Math.max(rows===2?116:86,(cols.length===2&&maxH>36?4:2)*maxH+38);
   const pad=60, width=2*pad+(cols.length-1)*pitch;
   const points=new Map();
   cols.forEach((col,k)=>col.forEach((name,i)=>{
@@ -59,63 +61,93 @@ function portLayout(first,last,nodes,edges) {
       if(!used[lane]) used[lane]=[];
       used[lane].push([lo,hi]);
       link.lane=lane;
-      link.via=side?depth+65+lane*35:-65-lane*35;
+      link.via=side?depth+65+lane*(maxH+12):-65-lane*(maxH+12);
     }
     return link;
   });
+  // Fan incident links out on each half of a node. A return line must
+  // not leave through the same point as a forward arrow entering it.
+  const sockets=new Map();
+  for(const link of paths){
+    for(const end of ['start','end']){
+      const from=end==='start', here=from?link.p:link.q, other=from?link.q:link.p;
+      if(here===other) continue;
+      const side=Math.sign(link.bow||other.x-here.x);
+      const angle=link.via!==undefined ? Math.sign(link.via-here.y)*.91 :
+        Math.atan2(other.y-here.y,Math.abs(other.x-here.x)||Math.abs(link.bow));
+      const key=here.name+' '+side;
+      if(!sockets.has(key)) sockets.set(key,[]);
+      sockets.get(key).push({link,end,here,side,angle});
+    }
+  }
+  for(const group of sockets.values()){
+    group.sort((a,b)=>a.angle-b.angle);
+    const step=Math.min(.79,2.38/Math.max(1,group.length-1));
+    let low=-1.19;
+    group.forEach(({link,end,here,side,angle},i)=>{
+      const theta=Math.min(1.19-(group.length-1-i)*step,Math.max(low,angle));
+      low=theta+step;
+      const r=here.r+(end==='end'?3:0);
+      link[end]=[here.x+side*r*Math.cos(theta),here.y+r*Math.sin(theta)];
+    });
+  }
   return {points,paths,width,depth};
 }
 
-function drawPorts(g,first,last,nodes,edges,colors,text){
-  const {points,paths,width,depth}=portLayout(first,last,nodes,edges);
+function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
+  const {points,paths,width,depth}=portLayout(first,last,nodes,edges,metrics);
   const occupied=[];
   for(const n of points.values())
     occupied.push({x:n.x,y:n.y,w:n.r+5,h:n.r+5});
   const labels=[];
-  for(const {p,q,back,label,via,bow,lane} of paths){
+  for(const {p,q,back,label,via,bow,lane,start,end} of paths){
     let d;
     const x=p.x,y=p.y,u=q.x,v=q.y;
     if(p===q){
       const dir=y<depth/2?-1:1, s=dir*Math.sqrt(p.r*p.r-13*13);
       d='M'+(x-13)+' '+(y+s)+' C'+(x-64)+' '+(y+dir*77)+' '+(x+64)+' '+(y+dir*77)+' '+(x+13)+' '+(y+s+dir*4);
     } else if(bow){
-      const side=Math.sign(bow);
-      d='M'+(x+side*p.r)+' '+y+' C'+(x+2*bow)+' '+y+' '+(x+2*bow)+' '+v+' '+(u+side*(q.r+3))+' '+v;
+      d='M'+start+' C'+(x+2*bow)+' '+start[1]+' '+(x+2*bow)+' '+end[1]+' '+end;
     } else if(via!==undefined){
       const sign=back?-1:1;
       const offset=Math.min(Math.abs(x-u)/2-14,38+(lane%5)*9);
       const a=x+sign*offset,b=u-sign*offset,s=Math.sign(via-y),t=Math.sign(via-v);
-      d='M'+(x+sign*p.r)+' '+y+' Q'+a+' '+y+' '+a+' '+(y+s*23)+
+      d='M'+start+' Q'+a+' '+start[1]+' '+a+' '+(start[1]+s*20)+
         ' V'+(via-s*13)+' Q'+a+' '+via+' '+(a+sign*13)+' '+via+
         ' H'+(b-sign*13)+' Q'+b+' '+via+' '+b+' '+(via-t*13)+
-        ' V'+(v+t*23)+' Q'+b+' '+v+' '+(u-sign*(q.r+3))+' '+v;
+        ' V'+(end[1]+t*20)+' Q'+b+' '+end[1]+' '+end;
     } else {
-      const len=Math.hypot(u-x,v-y), dx=(u-x)/len, dy=(v-y)/len;
-      d='M'+(x+dx*p.r)+' '+(y+dy*p.r)+' L'+(u-dx*(q.r+3))+' '+(v-dy*(q.r+3));
+      d='M'+start+' L'+end;
     }
     const color=colors[+back];
-    const path=svg(g,'path',{d,fill:'none',stroke:color,'stroke-width':1.8,
-      'marker-end':'url(#tip'+(+back)+')','data-from':p.name,'data-to':q.name});
-    svg(path,'title',{},p.name+' → '+q.name+'  '+label);
-    labels.push({path,color,label,via,bow,diagonal:y!==v});
+    const index=labels.length;
+    const path=branch(g,index,p.name,q.name,label,d,color,back);
+    labels.push({path,color,label,via,bow,index,diagonal:y!==v});
   }
+  // Score labels against sampled arrow geometry, including crossings.
+  const lines=labels.map(({path})=>{
+    const length=path.getTotalLength(), count=Math.min(120,Math.ceil(length/9));
+    return Array.from({length:count+1},(_,i)=>path.getPointAtLength(i*length/count));
+  });
   // Place gain labels away from ports, other labels and the centre of crossed diagonals.
-  for(const {path,color,label,via,bow,diagonal} of labels){
-    const caption=label.length>15?label.slice(0,13)+'…':label||'?';
-    const length=path.getTotalLength(), w=caption.length*4+5;
+  for(const {path,color,label,via,bow,diagonal,index} of labels){
+    const m=metrics.get(label),w=m.w/2+2,h=m.h/2+1;
+    const length=path.getTotalLength();
     const fractions=diagonal&&!bow&&via===undefined?[.25,.75,.36,.64,.5]:[.5,.4,.6,.25,.75];
     let best,score=Infinity;
     for(const f of fractions){
       const pt=path.getPointAtLength(length*f);
-      for(const dy of [-13,14,-26,27]){
-        const box={x:pt.x,y:pt.y+dy,w,h:10};
-        const collisions=occupied.filter(o=>Math.abs(o.x-box.x)<o.w+w&&Math.abs(o.y-box.y)<o.h+10).length;
-        const cost=collisions*1000+Math.abs(dy)+fractions.indexOf(f)*3;
+      for(const dy of [-h-3,h+4,-h-20,h+21,-h-40,h+41]){
+        const box={x:pt.x,y:pt.y+dy,w,h};
+        const collisions=occupied.filter(o=>Math.abs(o.x-box.x)<o.w+w&&Math.abs(o.y-box.y)<o.h+h).length;
+        const crossings=lines.filter(line=>line.some(p=>
+          Math.abs(p.x-box.x)<w && Math.abs(p.y-box.y)<h)).length;
+        const cost=collisions*1000+crossings*55+Math.abs(dy)+fractions.indexOf(f)*3;
         if(cost<score){best=box;score=cost;}
       }
     }
     occupied.push(best);
-    text(best.x,best.y+4,caption,color);
+    putGain(g,metrics,index,label,best.x,best.y,color);
   }
   for(const {name,x,y,r,port} of points.values()){
     svg(g,'circle',{cx:x,cy:y,r,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6,'data-node':name});
@@ -220,4 +252,181 @@ function installViewer(){
     frame=requestAnimationFrame(()=>{if(dialog.open) resize();else draw(read());});
   };
   return resize;
+}
+
+// Presentation only. Never evaluate a gain or interpret user text as TeX.
+function gainTex(raw){
+  const source=raw.replaceAll('−','-').replaceAll('×','*');
+  if(source.length>100) throw Error('gain length');
+  const tokens=source.match(/[A-Za-z][A-Za-z0-9_]*|\d+(?:\.\d*)?|\.\d+|\*\*|[^\s]/g)||[];
+  const greek=new Set('alpha beta gamma delta epsilon theta lambda mu nu xi pi rho sigma tau phi chi psi omega Delta Gamma Omega Phi Sigma Theta'.split(' '));
+  let i=0;
+  function expression(min=0){
+    const token=tokens[i++];
+    let lhs;
+    if(token==='('){
+      const inside=expression();
+      if(tokens[i++]!==')') throw Error('group');
+      lhs={tex:'\\left('+inside.tex+'\\right)',body:inside.tex};
+    }else if(token==='-'||token==='+'){
+      lhs={tex:token+expression(3).tex};
+    }else if(token&&/^[A-Za-z]/.test(token)){
+      const [,base,sub]=token.match(/^([^_]*?)(?:_([A-Za-z0-9_]+))$/)||
+         token.match(/^([A-Za-z]+)(\d+)$/)||[null,token,''];
+      const safe=s=>s.replaceAll('_','\\_');
+      const name=greek.has(base)?'\\'+base+' ':base.length===1?base:'\\mathit{'+safe(base)+'}';
+      lhs={tex:name+(sub?'_{'+safe(sub)+'}':'')};
+    }else if(token&&/^[\d.]/.test(token)&&token!=='.') lhs={tex:token};
+    else throw Error('operand');
+    while(i<tokens.length){
+      const op=tokens[i];
+      const power=op==='^'||op==='**';
+      const prec=power?4:op==='*'||op==='/'?2:op==='+'||op==='-'?1:-1;
+      if(prec<min) break;
+      i++;
+      const rhs=expression(power?3:prec+1);
+      if(power) lhs={tex:'{'+lhs.tex+'}^{'+(rhs.body??rhs.tex)+'}'};
+      else if(op==='/') lhs={tex:'\\frac{'+(lhs.body??lhs.tex)+'}{'+(rhs.body??rhs.tex)+'}'};
+      else lhs={tex:lhs.tex+(op==='*'?'\\,\\cdot\\,':op)+rhs.tex};
+    }
+    return lhs;
+  }
+  const tex=expression().tex;
+  if(i!==tokens.length) throw Error('trailing input');
+  return tex;
+}
+
+const gainCache=new Map();
+function gainElement(raw){
+  if(gainCache.has(raw)) return gainCache.get(raw).cloneNode(true);
+  const el=document.createElement('div');
+  el.className='gainMath';
+  try {
+    katex.render('\\displaystyle '+gainTex(raw),el,{
+      trust:false,throwOnError:true,maxSize:20,maxExpand:500,output:'html'
+    });
+  } catch { el.textContent=raw||'?'; }
+  if(gainCache.size>=100) gainCache.clear();
+  gainCache.set(raw,el);
+  return el.cloneNode(true);
+}
+
+// Measure unscaled labels together before routing, including tall fractions.
+function measureGains(edges){
+  const probe=make('div',document.body);
+  probe.className='gainProbe';
+  const metrics=new Map();
+  for(const [,,raw] of edges){
+    if(metrics.has(raw)) continue;
+    const el=gainElement(raw);
+    probe.appendChild(el);
+    metrics.set(raw,{el});
+  }
+  for(const m of metrics.values()){
+    m.w=m.el.offsetWidth+5;
+    m.h=m.el.offsetHeight+4;
+  }
+  probe.remove();
+  return metrics;
+}
+function putGain(g,metrics,index,raw,cx,cy,color){
+  const {w,h,el}=metrics.get(raw);
+  const box=svg(g,'foreignObject',{x:cx-w/2,y:cy-h/2,width:w,height:h,
+    class:'gainBox','data-edge':index,'aria-hidden':'true'});
+  box.style.color=color;
+  box.appendChild(el.cloneNode(true));
+}
+function branch(g,index,from,to,label,d,color,back){
+  const path=svg(g,'path',{d,fill:'none',stroke:color,'stroke-width':1.9,
+    'marker-end':'url(#tip'+(+back)+')','data-tip':+back,'data-edge':index,
+    'data-from':from,'data-to':to,'data-gain':label,tabindex:0,role:'button',
+    'aria-label':from+' → '+to+'  '+label,class:'branch'});
+  svg(path,'title',{},path.getAttribute('aria-label'));
+  return path;
+}
+
+let selectedEdge=-1;
+function highlightEdge(index){
+  const g=$('graph'),links=g.querySelectorAll('.branch');
+  const chosen=links[index];
+  selectedEdge=chosen?index:-1;
+  $('plot').classList.toggle('selecting',!!chosen);
+  for(const path of links){
+    const active=path===chosen;
+    path.classList.toggle('lit',active);
+    path.setAttribute('aria-pressed',String(active));
+    path.setAttribute('marker-end','url(#tip'+(active?2:path.dataset.tip)+')');
+  }
+  for(const box of g.querySelectorAll('.gainBox'))
+    box.classList.toggle('lit',Number(box.dataset.edge)===selectedEdge);
+  for(const node of g.querySelectorAll('[data-node]'))
+    node.classList.toggle('endNode',!!chosen&&
+      (node.dataset.node===chosen.dataset.from||node.dataset.node===chosen.dataset.to));
+  const info=$('picked');
+  info.replaceChildren();
+  info.hidden=!chosen;
+  if(chosen){
+    const {from,to,gain}=chosen.dataset;
+    make('strong',info,from+' → '+to);
+    info.appendChild(gainElement(gain));
+    info.scrollLeft=0;
+  }
+}
+
+// Use a screen-space tolerance so thin curves remain tappable at any zoom.
+function edgeAt(x,y){
+  const g=$('graph'),hit=document.elementFromPoint(x,y)?.closest('[data-edge]');
+  if(hit?.classList.contains("gainBox")&&g.contains(hit)) return Number(hit.dataset.edge);
+  const matrix=g.getScreenCTM();
+  if(!matrix) return -1;
+  const pt=new DOMPoint(x,y).matrixTransform(matrix.inverse());
+  let distance=Math.min(8,10/matrix.a), index=-1;
+  for(const path of g.querySelectorAll('.branch')){
+    const tip=path.getPointAtLength(path.getTotalLength());
+    const d=Math.hypot(tip.x-pt.x,tip.y-pt.y);
+    if(d<distance){distance=d;index=Number(path.dataset.edge);}
+  }
+  if(index!==-1) return index;
+  if(hit&&g.contains(hit)) return Number(hit.dataset.edge);
+  distance=13/matrix.a;
+  for(const path of g.querySelectorAll('.branch')){
+    const rect=path.getBBox();
+    if(pt.x<rect.x-distance||pt.x>rect.x+rect.width+distance||
+      pt.y<rect.y-distance||pt.y>rect.y+rect.height+distance) continue;
+    if(!path.samples){
+      const len=path.getTotalLength(), count=Math.max(1,Math.min(1500,Math.ceil(len/4)));
+      path.samples=Array.from({length:count+1},(_,i)=>path.getPointAtLength(i*len/count));
+    }
+    for(const p of path.samples){
+      const d=Math.hypot(p.x-pt.x,p.y-pt.y);
+      if(d<distance){distance=d;index=Number(path.dataset.edge);}
+    }
+  }
+  return index;
+}
+function installPicking(){
+  const track=$('track');
+  let tap=null;
+  const toggle=i=>highlightEdge(i===selectedEdge?-1:i);
+  track.addEventListener('pointerdown',e=>{
+    tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  });
+  track.addEventListener('pointermove',e=>{
+    if(tap&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)>7) tap=null;
+  });
+  track.addEventListener('pointercancel',()=>{tap=null;});
+  track.addEventListener('pointerup',e=>{
+    if(tap&&tap.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<=7)
+      toggle(edgeAt(e.clientX,e.clientY));
+    tap=null;
+  });
+  track.addEventListener('keydown',e=>{
+    if(e.target.matches('.branch')&&(e.key==='Enter'||e.key===' ')){
+      e.preventDefault();
+      toggle(Number(e.target.dataset.edge));
+    }
+  });
+  track.addEventListener('click',e=>{
+    if(e.detail===0&&e.target.matches('.branch')) toggle(Number(e.target.dataset.edge));
+  });
 }
