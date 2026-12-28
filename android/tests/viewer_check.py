@@ -134,11 +134,13 @@ def check(page, apk):
     selected(-1)
     page.click('#collapse')
     pick('matrix')
+    assert page.locator('#graph tspan').all_text_contents() == ['1', '2', '1', '2']
     page.click('#expand')
     assert page.locator('.gainBox .msupsub').count() == 4
     for i in range(4):
         tap_path(i)
         selected(i)
+        assert page.locator('#picked sub').count() == 2
     page.click('#collapse')
     pick('sep')
     page.click('#expand')
@@ -181,6 +183,15 @@ def check(page, apk):
     page.keyboard.press('Escape')
     page.wait_for_function('!window.full')
     assert page.is_visible('#editor')
+    page.evaluate("""()=>load({src:'R₁',dst:'C_{12}',verify:true,
+        edges:[['R_1','x_{in}','G_{12}'],['x_in','C12','H_{1b}']]})""")
+    assert page.locator('#graph tspan').all_text_contents() == ['1', 'in', '12']
+    assert page.locator('.gainBox .msupsub').count() == 2
+    field = page.locator('#rows input').nth(2)
+    field.fill('K')
+    page.tap('#indexKey')
+    page.keyboard.type('in')
+    assert field.input_value() == 'K_in'
     assert not errors, errors
     print(f'{count} multi-port models, branch math, selection, rotation, pinch, drag and exit passed')
 

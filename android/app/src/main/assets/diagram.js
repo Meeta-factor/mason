@@ -151,12 +151,7 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
   }
   for(const {name,x,y,r,port} of points.values()){
     svg(g,'circle',{cx:x,cy:y,r,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6,'data-node':name});
-    const t=text(x,y+5,name,port?'#103c3a':'white',14);
-    t.setAttribute('stroke','none');
-    if(name.length>5 || /[^\x00-\x7F]/.test(name)&&name.length>2){
-      t.setAttribute('textLength',2*r-5);
-      t.setAttribute('lengthAdjust','spacingAndGlyphs');
-    }
+    nodeText(text,x,y,r,name,port);
   }
   const box=g.getBBox();
   const left=Math.min(0,box.x-12), right=Math.max(width,box.x+box.width+12);
@@ -254,9 +249,48 @@ function installViewer(){
   return resize;
 }
 
+// Canonical identifier spelling shared with the Python bridge. Only names
+// get subscripts, so typing a number by itself cannot create a new constant.
+const subDigits='₀₁₂₃₄₅₆₇₈₉';
+function normalizeIndices(value){
+  return value.replace(/([A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff]*)_\{([A-Za-z0-9\u4e00-\u9fff]+)\}(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])/g,'$1_$2')
+    .replace(/([A-Za-z\u4e00-\u9fff])([₀-₉]+)(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])/g,(_,base,digits)=>
+      base+Array.from(digits,d=>subDigits.indexOf(d)).join(''))
+    .replace(/([A-Za-z\u4e00-\u9fff])_(\d+)(?![A-Za-z0-9_\u4e00-\u9fff])/g,'$1$2');
+}
+function labelParts(name){
+  const match=name.match(/^([^_]+)_([A-Za-z0-9\u4e00-\u9fff]+)$/)||
+    name.match(/^(.*[A-Za-z\u4e00-\u9fff])(\d+)$/);
+  return match?[match[1],match[2]]:[name,''];
+}
+function nodeText(text,x,y,r,name,port){
+  const [base,sub]=labelParts(name);
+  const t=text(x,y+(sub?4:5),base,port?'#103c3a':'white',15);
+  t.setAttribute('stroke','none');
+  t.setAttribute('aria-label',name);
+  if(sub) svg(t,'tspan',{dy:4,'font-size':11},sub);
+  if(t.getComputedTextLength()>2*r-5){
+    t.setAttribute('textLength',2*r-5);
+    t.setAttribute('lengthAdjust','spacingAndGlyphs');
+  }
+}
+function appendNames(parent,names,sep=' → '){
+  names.forEach((name,i)=>{
+    if(i) parent.append(sep);
+    const [base,sub]=labelParts(name);
+    const label=make('span',parent,base);
+    label.className='nodeName';
+    if(sub) make('sub',label,sub);
+  });
+}
+function optionName(name){
+  const [base,sub]=labelParts(name);
+  return /^\d+$/.test(sub)?base+sub.replace(/\d/g,d=>subDigits[d]):name;
+}
+
 // Presentation only. Never evaluate a gain or interpret user text as TeX.
 function gainTex(raw){
-  const source=raw.replaceAll('−','-').replaceAll('×','*');
+  const source=normalizeIndices(raw).replaceAll('−','-').replaceAll('×','*');
   if(source.length>100) throw Error('gain length');
   const tokens=source.match(/[A-Za-z][A-Za-z0-9_]*|\d+(?:\.\d*)?|\.\d+|\*\*|[^\s]/g)||[];
   const greek=new Set('alpha beta gamma delta epsilon theta lambda mu nu xi pi rho sigma tau phi chi psi omega Delta Gamma Omega Phi Sigma Theta'.split(' '));
@@ -367,7 +401,7 @@ function highlightEdge(index){
   info.hidden=!chosen;
   if(chosen){
     const {from,to,gain}=chosen.dataset;
-    make('strong',info,from+' → '+to);
+    appendNames(make('strong',info),[from,to]);
     info.appendChild(gainElement(gain));
     info.scrollLeft=0;
   }

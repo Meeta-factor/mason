@@ -20,7 +20,7 @@ function input(parent,value,label,max) {
 function add(row) {
   const line=make('div',$('rows'));
   line.className='grid';
-  row.forEach((v,i)=>input(line,v,['起点','终点','增益'][i],i===2?100:12));
+  row.forEach((v,i)=>input(line,v,['起点','终点','增益'][i],i===2?100:15));
   const remove=make('button',line,'×');
   remove.className='delete';
   remove.setAttribute('aria-label','删除此支路');
@@ -66,9 +66,11 @@ function svg(parent,tag,attrs,text) {
   return el;
 }
 function draw(data) {
-  const edges=data.edges.map(r=>r.map(v=>v.trim())).filter(([a,b])=>a&&b);
+  const edges=data.edges.map(([a,b,gain])=>[
+    normalizeIndices(a.trim()),normalizeIndices(b.trim()),gain.trim()
+  ]).filter(([a,b])=>a&&b);
   const all=[...new Set(edges.flatMap(r=>r.slice(0,2)))];
-  const first=names(data.src),last=names(data.dst);
+  const first=names(data.src).map(normalizeIndices),last=names(data.dst).map(normalizeIndices);
   const nodes=[...new Set([...first,...all.filter(n=>!last.includes(n)),...last])].filter(n=>all.includes(n));
   const g=$('graph');
   g.replaceChildren();
@@ -127,9 +129,7 @@ function draw(data) {
   for(const n of nodes){
     const port=first.includes(n)||last.includes(n);
     svg(g,'circle',{'data-node':n,cx:x(n),cy:y,r:16,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6});
-    const t=text(x(n),y+5,n,port?'#103c3a':'white',n.length>3?11:14);
-    t.setAttribute('stroke','none');
-    if(n.length>3){t.setAttribute('textLength',28);t.setAttribute('lengthAdjust','spacingAndGlyphs');}
+    nodeText(text,x(n),y,16,n,port);
   }
   const box=g.getBBox(),left=Math.min(0,box.x-10),right=Math.max(width,box.x+box.width+10);
   g.setAttribute('viewBox',[left,0,right-left,height].join(' '));
@@ -139,7 +139,9 @@ function draw(data) {
 function step(title) {
   const el=make('section',$('detail'));
   el.className='step';
-  make('strong',el,title);
+  const heading=make('strong',el);
+  if(Array.isArray(title)) appendNames(heading,title);
+  else heading.textContent=title;
   return el;
 }
 // Render only generated math. Unrecognized TeX falls back to selectable text.
@@ -165,7 +167,7 @@ function detail() {
     button.setAttribute('aria-pressed',String(button.dataset.channel===$('entry').value));
   const many=a.entries.length>1;
   if(many) {
-    const channel=step(e.src+' → '+e.dst);
+    const channel=step([e.src,e.dst]);
     const i=a.sinks.indexOf(e.dst)+1, j=a.sources.indexOf(e.src)+1;
     line(channel,'T_{'+i+','+j+'} = '+e.latex,e.value);
     if($('eq').querySelector('table')){
@@ -176,7 +178,7 @@ function detail() {
   }
   const loops=step('回路 · '+a.loops.length);
   a.loops.forEach((l,i)=>{
-    make('small',loops,l.nodes.join(' → '));
+    appendNames(make('small',loops),l.nodes);
     line(loops,'L_{'+(i+1)+'} = '+l.gainTex,'L'+(i+1)+' = '+l.gain);
   });
   if(a.groups.length) {
@@ -187,7 +189,7 @@ function detail() {
   line(loops,'\\Delta = '+a.deltaTex,'Δ = '+a.delta);
   const paths=step('前向通路 · '+e.paths.length);
   for(const [i,p] of e.paths.entries()){
-    make('small',paths,p.nodes.join(' → '));
+    appendNames(make('small',paths),p.nodes);
     const n=i+1;
     line(paths,'P_{'+n+'} = '+p.gainTex+'\\qquad \\Delta_{'+n+'} = '+p.deltaTex,
          'P'+n+' = '+p.gain+'　 Δ'+n+' = '+p.delta);
@@ -206,13 +208,14 @@ function matrixGrid(a) {
   const table=make('table',$('eq'));
   const header=make('tr',table);
   make('th',header,'出 / 入');
-  for(const input of a.sources) make('th',header,input);
+  for(const input of a.sources) appendNames(make('th',header),[input]);
   a.sinks.forEach((out,i)=>{
     const row=make('tr',table);
-    make('th',row,out);
+    appendNames(make('th',row),[out]);
     a.sources.forEach((inp,j)=>{
       const index=i*a.sources.length+j;
-      const button=make('button',make('td',row),'T'+(i+1)+(j+1));
+      const button=make('button',make('td',row));
+      appendNames(button,['T'+(i+1)+(j+1)]);
       button.dataset.channel=index;
       button.setAttribute('aria-label',inp+' → '+out);
       button.onclick=()=>{
@@ -235,11 +238,20 @@ function render(a) {
   $('sourceText').textContent=a.latex;
   $('texSource').open=false;
   const check=a.entries[0].check;
-  $('order').textContent=many?'行 · '+a.sinks.join(', ')+'　列 · '+a.sources.join(', '):
-      a.sources[0]+' → '+a.sinks[0]+(check?'　·　Shannon–Happ '+check:'');
-  if(compact) $('order').textContent='点选通道查看公式 · 底栏复制完整矩阵';
+  const order=$('order');
+  order.replaceChildren();
+  if(compact) order.textContent='点选通道查看公式 · 底栏复制完整矩阵';
+  else if(many){
+    order.append('行 · ');
+    appendNames(order,a.sinks,', ');
+    order.append('　列 · ');
+    appendNames(order,a.sources,', ');
+  }else{
+    appendNames(order,[a.sources[0],a.sinks[0]]);
+    if(check) order.append('　·　Shannon–Happ '+check);
+  }
   $('entry').replaceChildren();
-  a.entries.forEach((e,i)=>make('option',$('entry'),e.src+' → '+e.dst).value=i);
+  a.entries.forEach((e,i)=>make('option',$('entry'),optionName(e.src)+' → '+optionName(e.dst)).value=i);
   $('entry').hidden=!many;
   detail();
   show(true);
@@ -274,6 +286,19 @@ $('add').onclick=()=>{const line=add(['','','']);change();line.firstChild.focus(
 $('back').onclick=()=>show(false);
 $('copy').onclick=()=>Mason.copy(answer.text);
 $('latex').onclick=()=>Mason.copy(answer.latex);
+// Keep the caret and the soft keyboard when inserting a subscript.
+const indexKey=$('indexKey');
+const editable=el=>el?.matches('.ports textarea, #rows input');
+$('editor').addEventListener('focusin',e=>{indexKey.hidden=!editable(e.target);});
+$('editor').addEventListener('focusout',()=>{indexKey.hidden=true;});
+indexKey.onpointerdown=e=>e.preventDefault();
+indexKey.onclick=()=>{
+  const field=document.activeElement;
+  if(!editable(field)||field.value.length>=field.maxLength) return;
+  const pos=field.selectionStart;
+  field.setRangeText('_',pos,pos,'end');
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+};
 const resizeDiagram=installViewer();
 installPicking();
 

@@ -9,8 +9,8 @@ android {
         applicationId 'io.github.meetafactor.mason'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '0.6.0'
+        versionCode 7
+        versionName '0.7.0'
         // Optional parallel install for test builds signed with a different key.
         def preview = project.hasProperty('masonPreview')
         if (preview) applicationIdSuffix '.preview'

@@ -12,7 +12,19 @@ NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,15}")
 NODE = re.compile(r"[A-Za-z0-9_\u4e00-\u9fff]{1,12}")
 
 
+def normalize_indices(text):
+    """Map numeric suffixes to the spelling used by the original CSV files."""
+    text = re.sub(r"([A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff]*)_\{([A-Za-z0-9\u4e00-\u9fff]+)\}(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])",
+                  r"\1_\2", text)
+    digits = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+    text = re.sub(r"([A-Za-z\u4e00-\u9fff])([₀-₉]+)(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])", lambda m: m[0].translate(digits), text)
+    return re.sub(r"([A-Za-z\u4e00-\u9fff])_([0-9]+)(?![A-Za-z0-9_\u4e00-\u9fff])", r"\1\2", text)
+
+
 def gain(text):
+    if len(text) > 100:
+        raise ValueError("增益最多 100 个字符")
+    text = normalize_indices(text)
     text = text.strip().replace("^", "**").replace("−", "-").replace("×", "*")
     if not re.fullmatch(r"[A-Za-z0-9_+*/(). \-]{1,100}", text):
         raise ValueError("请用字母、数字、括号和 + - * / ^ 输入增益")
@@ -59,7 +71,7 @@ def gain(text):
 
 
 def ports(text):
-    names = [s for s in re.split(r"[,，\s]+", text.strip()) if s]
+    names = [normalize_indices(s) for s in re.split(r"[,，\s]+", text.strip()) if s]
     if not 1 <= len(names) <= 5 or len(set(names)) != len(names):
         raise ValueError("输入和输出各填 1 至 5 个不同节点，用逗号分隔")
     return names
@@ -120,6 +132,7 @@ def calculate(data):
         raise ValueError("请设置 1 至 32 条支路")
     for i, row in enumerate(data["edges"], 1):
         u, v, raw = (cell.strip() for cell in row)
+        u, v = normalize_indices(u), normalize_indices(v)
         if not NODE.fullmatch(u) or not NODE.fullmatch(v):
             raise ValueError(f"第 {i} 行节点需填 1 至 12 个字母、数字、汉字或下划线")
         if graph.has_edge(u, v):

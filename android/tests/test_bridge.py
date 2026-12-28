@@ -64,6 +64,21 @@ class OfflineTests(unittest.TestCase):
         result = run([["a", "c", "2"], ["b", "d", "3"]], "a，b", "c,d")
         self.assertEqual([e["value"] for e in result["entries"]], ["2", "0", "0", "3"])
 
+    def test_subscript_syntax(self):
+        result = run([["R_1", "x_{in}", "G_{12}/(s+1)"], ["x_in", "C12", "H_{1b}"],
+                      ["C₁₂", "x_in", "-K₂"]], "R₁", "C_{12}")
+        self.assertEqual(result["sources"], ["R1"])
+        self.assertEqual(result["entries"][0]["paths"][0]["nodes"], ["R1", "x_in", "C12"])
+        for fragment in ("G_{12}", "H_{1b}", "K_{2}"):
+            self.assertIn(fragment, result["latex"])
+        self.assertEqual(run([["R", "C", "G12+G₁₂+G_12+G_{12}"]])["text"], "4*G12")
+        self.assertIn("重复", run([["R1", "C", "G"], ["R_1", "C", "H"]], "R₁")["error"])
+
+    def test_invalid_subscript(self):
+        for token in ("G_{}", "G_{a+b}", "G_{12", "G_{1}2", "G_{__import__(x)}", "G_{1}/0"):
+            with self.subTest(token=token):
+                self.assertIn("error", run([["R", "C", token]]))
+
     def test_no_eval(self):
         for raw in ["a.b", "eval(2)", "G[0]", "1/0", "2^10000", "1e9999", ""]:
             with self.subTest(raw=raw):
