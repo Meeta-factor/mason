@@ -1,0 +1,45 @@
+# Mason Solver for Android
+
+这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。应用没有申请网络或外部存储权限。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
+
+## 在手机上验证
+
+1. 安装测试 APK 后开启飞行模式，首次打开应用。
+2. 保留默认模型，点击「求解传递函数」。首次加载 Python 和符号库可能需要几秒。
+3. 确认公式为 `G/(G*H + 1)`，系统行列式为 `G*H + 1`，且 Shannon–Happ 复核一致。
+4. 点「返回编辑」，将第二行增益改为 `10/(s*(s+2))`，第三行改为 `-1`。结果应等价于 `10/(s^2+2*s+10)`。
+5. 从右上角载入 2 × 2 传递矩阵，检查行对应输出、列对应输入，切换通道查看前向通路。可复制纯文本公式或 LaTeX。
+
+手机保存最近一份草稿。载入示例会替换当前草稿，卸载应用会删除草稿。普通 debug 构建使用本机调试密钥，不同电脑构建的 APK 可能无法互相覆盖安装。
+
+## 输入规则
+
+- 每行给出起点、终点、增益。按支路表自动排图，宽图可以左右滑动。输入或输出有多个节点时用逗号隔开。
+- 增益支持英文变量名、精确小数、四则运算、括号和整数幂。例如 `-H`、`G1*G2`、`1/(s^2+2*s+1)`。请显式写出乘号。输入只通过限定的算术语法转换成 SymPy 对象。
+- 同方向平行支路需先合并。无通路的矩阵元素按零处理。已有输出到输入的支路时，保留 Mason 结果并跳过该通道的 Shannon–Happ 复核。
+- 此版本面向中小型教学例题。最多 24 条支路、4 个输入、4 个输出、10 个简单回路、每通道 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
+- 当前以支路表编辑模型，图为自动预览。桌面端的 python-control、TikZ 和 Streamlit 未打包。
+
+## 构建
+
+完整克隆仓库，在 Android Studio 中打开 `android/` 目录，或者使用命令行。需要 JDK 17 或 21、Python 3.12、Android SDK 35 和 Build Tools 35.0.0。首次构建需联网下载构建工具与依赖。设置 `ANDROID_HOME` 或在 `local.properties` 中指定 `sdk.dir`。
+
+```bash
+cd android
+./gradlew :app:assembleDebug
+# Windows PowerShell
+# .\gradlew.bat :app:assembleDebug
+```
+
+默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
+
+## 实现与测试
+
+Java Activity 承载随包分发的 HTML、CSS 和 JavaScript，WebView 负责交互、SVG 与 MathML。Chaquopy 将 Python 3.12、SymPy、mpmath 和 NetworkX 打包。Gradle 的 `syncCore` 从仓库的 `mason/` 复制 `solver.py` 与 `typing_defs.py`，用精简包入口避开桌面展示依赖。单线程工作队列在界面线程之外调用求解器。
+
+在仓库根目录运行以下命令验证移动端计算接口。
+
+```bash
+python3.12 -m pip install sympy==1.14.0 mpmath==1.3.0 networkx==3.7
+python3.12 android/tests/test_bridge.py -v
+```

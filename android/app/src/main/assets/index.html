@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:">
+<title>Mason Solver</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true">
+ <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="#147562" stroke-width="2.5"/>
+ <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
+</svg>Mason Solver</div>
+<label class="samples">载入示例 ˅<select id="example" aria-label="载入示例">
+<option value="" disabled selected>载入示例（替换草稿）</option>
+<option value="base">单环负反馈</option><option value="two">双反馈回路</option>
+<option value="sep">互不接触回路</option><option value="sys">二阶系统</option>
+<option value="matrix">2 × 2 传递矩阵</option><option value="empty">空白模型</option>
+</select></label></header>
+<main>
+<section class="plot">
+ <div class="row"><strong>信号流图</strong><span id="count"></span></div>
+ <div class="track" id="track"><svg id="graph" role="img" aria-label="信号流图"></svg></div>
+ <div class="legend"><span>正向支路</span><span>返回支路</span><small id="hint">随输入更新</small></div>
+</section>
+<div id="editor">
+ <div class="ports"><label>输入节点<input id="src" maxlength="64" placeholder="R"></label>
+ <label>输出节点<input id="dst" maxlength="64" placeholder="C"></label></div>
+ <div class="row"><h2>支路表</h2><button id="add">＋ 添加支路</button></div>
+ <div class="grid labels"><span>起点</span><span>终点</span><span>增益</span></div>
+ <div id="rows"></div>
+ <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
+ <details><summary>怎么输入模型？</summary>
+ 每行填一条有向支路。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。相同起终点的支路请先合并。多个输入或输出用逗号隔开，如 R1,R2。模型保存在本机，载入示例会替换当前草稿。</details>
+ <p id="error" role="alert" hidden></p>
+</div>
+<div id="results" hidden>
+ <div class="row"><h2 id="title"></h2><button id="copy">复制公式</button></div>
+ <section class="formula"><div id="eq"></div><div id="order"></div></section>
+ <div class="row"><h2>求解过程</h2><select id="entry" aria-label="选择通道"></select></div>
+ <div id="detail"></div>
+</div>
+</main>
+<footer><button id="solve">求解传递函数 <span>→</span></button>
+ <button id="back" hidden>←　返回编辑</button><button id="latex" hidden>复制 LaTeX</button>
+</footer>
+<script src="app.js"></script>
+</body></html>

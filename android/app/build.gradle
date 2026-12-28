@@ -1,0 +1,41 @@
+apply plugin: 'com.android.application'
+apply plugin: 'com.chaquo.python'
+
+android {
+    namespace 'io.github.meetafactor.mason'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.meetafactor.mason'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+        ndk { abiFilters (project.findProperty('masonAbi') ?: 'arm64-v8a') }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Keep the numerical core identical to the repository version. The desktop
+// initializer imports IPython, so use a separate mobile package.
+def coreDir = layout.buildDirectory.dir('generated/python')
+def syncCore = tasks.register('syncCore', Sync) {
+    from(rootProject.file('../mason')) { include 'solver.py', 'typing_defs.py' }
+    into(coreDir.map { it.dir('mobile_core') })
+}
+chaquopy {
+    defaultConfig {
+        version = '3.12'
+        pip {
+            install 'sympy==1.14.0'
+            install 'mpmath==1.3.0'
+            install 'networkx==3.7'
+        }
+    }
+    sourceSets { main { srcDir coreDir.get().asFile } }
+}
+tasks.configureEach {
+    if (name.startsWith('merge') && name.endsWith('PythonSources')) dependsOn(syncCore)
+}
