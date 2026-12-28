@@ -267,8 +267,6 @@ def import_csv(payload):
             a, b = normalize_indices(u), normalize_indices(v)
             if len(u) > 15 or len(v) > 15 or not NODE.fullmatch(a) or not NODE.fullmatch(b):
                 raise ValueError(f"CSV 第 {line} 行节点名称不符合输入规则")
-            if graph.has_edge(a, b):
-                raise ValueError(f"CSV 第 {line} 行重复支路 {a} → {b}，请先合并增益")
             try:
                 gain(value)
             except (ValueError, ArithmeticError) as exc:

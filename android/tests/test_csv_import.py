@@ -46,12 +46,17 @@ class CsvImportTests(unittest.TestCase):
         self.assertEqual([e['value'] for e in run(model['edges'], model['src'], model['dst'])['entries']],
                          ['G22','G21','G12','G11'])
 
+    def test_parallel_rows(self):
+        model = parse(b'start,end,gain\nR1,C,G1\nR_1,C,G2\n')
+        self.assertEqual(model['edges'], [['R1', 'C', 'G1'], ['R_1', 'C', 'G2']])
+        self.assertEqual((model['src'], model['dst']), ('R1', 'C'))
+        self.assertEqual(run(model['edges'], model['src'], model['dst'])['text'], 'G1 + G2')
+
     def test_bad_rows_and_safety(self):
         cases = [b'', b'from,to\nR,C\n', b'start,end,gain,G\nR,C,1,2\n',
                  b'start,end,gain\nR,C,1,2\n', b'start,end,gain\nR,C,\n',
                  b'start,end,gain\nR,C,"unclosed\n', b'\0\0',
                  b'start,end,gain\nR,C,__import__(x)\n',
-                 b'start,end,gain\nR1,C,1\nR_1,C,2\n',
                  b'x' * (256 * 1024 + 1),
                  b'start,end,gain\n' + b''.join(f'R{i},C,1\n'.encode() for i in range(33))]
         for raw in cases:
