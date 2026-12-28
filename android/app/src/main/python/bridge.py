@@ -1,5 +1,9 @@
 """Small, offline JSON API. Never evaluate text supplied by the editor."""
 import ast
+import base64
+import binascii
+import csv
+import io
 import json
 import re
 from itertools import islice
@@ -222,3 +226,70 @@ def solve(payload):
     except (ValueError, ArithmeticError) as exc:
         result = {"error": str(exc)}
     return json.dumps(result, ensure_ascii=False)
+
+
+CSV_LIMIT = 256 * 1024
+
+
+def import_csv(payload):
+    """Decode a user-selected document locally and validate without replacing a draft."""
+    try:
+        raw = base64.b64decode(payload, validate=True)
+        if not raw or len(raw) > CSV_LIMIT:
+            raise ValueError("CSV 为空或超过 256 KiB")
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            text = raw.decode("utf-16")
+        else:
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("gb18030")
+        if "\0" in text:
+            raise ValueError("请选择文本 CSV 文件（UTF-8、GB18030 或 UTF-16 BOM）")
+        rows = csv.reader(io.StringIO(text, newline=""), strict=True)
+        header = next((row for row in rows if any(c.strip() for c in row)), None)
+        if header is None:
+            raise ValueError("CSV 缺少表头")
+        header = [c.strip().casefold() for c in header]
+        aliases = ({"start", "from", "u", "起点"}, {"end", "to", "v", "终点"},
+                   {"gain", "g", "weight", "增益"})
+        indices = []
+        for choices in aliases:
+            matches = [i for i, name in enumerate(header) if name in choices]
+            if len(matches) != 1:
+                raise ValueError("表头必须各有一个起点、终点、增益列（start,end,gain）")
+            indices.append(matches[0])
+        graph, edges, spellings = nx.DiGraph(), [], {}
+        for row in rows:
+            line = rows.line_num
+            if not any(c.strip() for c in row):
+                continue
+            if len(row) != len(header):
+                raise ValueError(f"CSV 第 {line} 行列数与表头不一致")
+            if len(edges) >= 32:
+                raise ValueError("最多导入 32 条支路")
+            u, v, value = (row[i].strip() for i in indices)
+            a, b = normalize_indices(u), normalize_indices(v)
+            if len(u) > 15 or len(v) > 15 or not NODE.fullmatch(a) or not NODE.fullmatch(b):
+                raise ValueError(f"CSV 第 {line} 行节点名称不符合输入规则")
+            if graph.has_edge(a, b):
+                raise ValueError(f"CSV 第 {line} 行重复支路 {a} → {b}，请先合并增益")
+            try:
+                gain(value)
+            except (ValueError, ArithmeticError) as exc:
+                raise ValueError(f"CSV 第 {line} 行增益有误：{exc}") from None
+            graph.add_edge(a, b)
+            spellings.setdefault(a, u)
+            spellings.setdefault(b, v)
+            edges.append([u, v, value])
+        if not edges:
+            raise ValueError("CSV 没有支路")
+        sources = [n for n in graph if graph.in_degree(n) == 0]
+        sinks = [n for n in graph if graph.out_degree(n) == 0]
+        # Feedback outputs may have outgoing edges. Do not silently choose them.
+        return json.dumps(dict(edges=edges, nodes=list(spellings.values()),
+                               src=','.join(spellings[n] for n in sources) if len(sources) <= 5 else '',
+                               dst=','.join(spellings[n] for n in sinks) if len(sinks) <= 5 else ''),
+                          ensure_ascii=False)
+    except (ValueError, UnicodeError, binascii.Error, csv.Error) as exc:
+        return json.dumps({"error": str(exc)}, ensure_ascii=False)

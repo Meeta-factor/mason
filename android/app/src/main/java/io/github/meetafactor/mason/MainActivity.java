@@ -4,6 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.util.Base64;
 import android.net.Uri;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -28,6 +31,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
+    private static final int OPEN_CSV = 72;
+    private static final int CSV_LIMIT = 256 * 1024;
+    private boolean csvPicking;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
@@ -187,7 +193,69 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void chooseCsv() {
+        if (csvPicking || busy.get()) return;
+        try {
+            // Some file providers label CSV as text/plain or octet-stream.
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            csvPicking = true;
+            startActivityForResult(intent, OPEN_CSV);
+        } catch (ActivityNotFoundException | SecurityException ex) {
+            csvPicking = false;
+            csvResult("error", "无法打开系统文件选择器", "");
+        }
+    }
+
+    private void csvResult(String state, String payload, String filename) {
+        runOnUiThread(() -> {
+            csvPicking = false;
+            if (page != null) page.evaluateJavascript("window.csvResult(" +
+                    JSONObject.quote(state) + "," + JSONObject.quote(payload) + "," +
+                    JSONObject.quote(filename) + ")", null);
+        });
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != OPEN_CSV) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) {
+            csvResult("cancel", "", "");
+            return;
+        }
+        Uri uri = data.getData();
+        WORKER.execute(() -> {
+            try {
+                String name = "本地 CSV";
+                try (Cursor c = getContentResolver().query(uri,
+                        new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+                } catch (RuntimeException ignored) { /* display name is optional */ }
+                try (InputStream in = getContentResolver().openInputStream(uri);
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    if (in == null) throw new IOException("无法读取文件");
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        if (out.size() + n > CSV_LIMIT) throw new IOException("CSV 超过 256 KiB");
+                        out.write(buffer, 0, n);
+                    }
+                    if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+                    String parsed = Python.getInstance().getModule("bridge").callAttr("import_csv",
+                            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).toString();
+                    csvResult("parsed", parsed, name);
+                }
+            } catch (IOException | RuntimeException | LinkageError ex) {
+                csvResult("error", "读取 CSV 失败：" + ex.getMessage(), "");
+            }
+        });
+    }
+
     private final class Local {
+        @JavascriptInterface public void chooseCsv() {
+            runOnUiThread(() -> MainActivity.this.chooseCsv());
+        }
         @JavascriptInterface public void expandDiagram(boolean open) {
             runOnUiThread(() -> MainActivity.this.expandDiagram(open));
         }

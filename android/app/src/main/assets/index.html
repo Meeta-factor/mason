@@ -45,7 +45,7 @@
 <div id="editor">
  <div class="ports"><label>输入节点<textarea id="src" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="R"></textarea></label>
  <label>输出节点<textarea id="dst" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="C"></textarea></label></div>
- <div class="row"><h2>支路表</h2><button id="add">＋ 添加支路</button></div>
+ <div class="row"><h2>支路表</h2><div class="row editorActions"><button id="importCsv">导入 CSV</button><button id="add">＋ 添加支路</button></div></div>
  <div class="grid labels"><span>起点</span><span>终点</span><span>增益</span></div>
  <div id="rows"></div>
  <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
@@ -65,6 +65,14 @@
 <footer><button id="indexKey" type="button" aria-label="插入下标" hidden>x<sub>2</sub> 下标</button><button id="solve">求解传递函数 <span>→</span></button>
  <button id="back" hidden>←　返回编辑</button><button id="latex" hidden>复制 LaTeX</button>
 </footer>
+<dialog id="csvPanel" aria-labelledby="csvTitle">
+ <div class="row"><h2 id="csvTitle">导入本地 CSV</h2><button id="cancelCsv" aria-label="取消导入">×</button></div>
+ <p id="csvSummary"></p><p>CSV 只包含支路。确认输入、输出节点与顺序；反馈系统的输出可能也是中间节点。</p>
+ <div class="ports"><label>输入节点<textarea id="csvSrc" rows="3" maxlength="79"></textarea></label>
+ <label>输出节点<textarea id="csvDst" rows="3" maxlength="79"></textarea></label></div>
+ <p id="csvNodes"></p><p id="csvError" role="alert" hidden></p>
+ <button id="applyCsv">载入模型</button>
+</dialog>
 <dialog id="updatePanel" aria-labelledby="updateTitle">
  <div class="row"><h2 id="updateTitle">版本更新</h2><button id="dismiss" aria-label="关闭">×</button></div>
  <div id="installed"></div>

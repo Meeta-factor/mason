@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-let answer, running=false;
+let answer, running=false, csvPending=false, csvData=null, csvName='';
 function make(tag,parent,text) {
   const node=document.createElement(tag);
   if(text!==undefined) node.textContent=text;
@@ -29,11 +29,12 @@ function add(row) {
 }
 function read() {
   const edges=Array.from($('rows').children,line=>Array.from(line.querySelectorAll('input'),i=>i.value));
-  return {caseId:activeCase,src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
+  return {caseId:activeCase,importedFile,src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
 }
 function load(data) {
   selectedEdge=-1;
   activeCase=data.caseId||'';
+  importedFile=data.importedFile||'';
   $('track').scrollLeft=0;
   for(const id of ['src','dst']) $(id).value=names(data[id]).join('\n');
   $('verify').checked=data.verify;
@@ -265,18 +266,18 @@ function fail(message) {
 window.receive=a=>{
   running=false;
   $('editor').inert=false;
-  $('solve').disabled=$('example').disabled=false;
+  $('solve').disabled=$('example').disabled=$('importCsv').disabled=false;
   $('solve').innerHTML='求解传递函数 <span>→</span>';
   if(a.error) fail(a.error);
   else render(a);
 };
 $('solve').onclick=()=>{
-  if(running) return;
+  if(running || csvPending) return;
   document.activeElement.blur();
   running=true;
   $('editor').inert=true;
   $('error').hidden=true;
-  $('solve').disabled=$('example').disabled=true;
+  $('solve').disabled=$('example').disabled=$('importCsv').disabled=true;
   $('solve').textContent='正在本机求解…';
   Mason.solve(JSON.stringify(read()));
 };
@@ -309,7 +310,7 @@ for(const id of ['src','dst']){
   };
 }
 const examples=JSON.parse(Mason.examples());
-let activeCase='', previous=null;
+let activeCase='', importedFile='', previous=null;
 
 function dimensions(c) {
   const m=names(c.dst).length, n=names(c.src).length;
@@ -349,14 +350,56 @@ function choose(key) {
   const c=examples[key] || {src:'R',dst:'C',edges:[['','','']]};
   load({src:c.src,dst:c.dst,edges:c.edges,caseId:key,verify:true});
 }
+$('importCsv').onclick=()=>{
+  if(running || csvPending) return;
+  csvPending=true;
+  $('importCsv').disabled=$('solve').disabled=$('example').disabled=true;
+  document.activeElement.blur();
+  Mason.chooseCsv();
+};
+window.csvResult=(state,payload,filename)=>{
+  csvPending=false;
+  $('importCsv').disabled=$('solve').disabled=$('example').disabled=false;
+  if(state==='cancel') return;
+  if(state==='error'){fail(payload);return;}
+  let parsed;
+  try{parsed=JSON.parse(payload);}catch(e){fail('无法解析 CSV');return;}
+  if(parsed.error){fail(parsed.error);return;}
+  csvData=parsed;csvName=filename;
+  $('csvSummary').textContent=filename+' · '+parsed.edges.length+' 条支路';
+  $('csvNodes').textContent='可用节点：'+parsed.nodes.join('、');
+  $('csvSrc').value=names(parsed.src).join('\n');
+  $('csvDst').value=names(parsed.dst).join('\n');
+  $('csvError').hidden=true;
+  $('csvPanel').showModal();
+};
+$('cancelCsv').onclick=()=>$('csvPanel').close();
+$('csvPanel').onclose=()=>{csvData=null;csvName='';};
+$('applyCsv').onclick=()=>{
+  if(!csvData) return;
+  const src=names($('csvSrc').value),dst=names($('csvDst').value);
+  const nodes=new Set(csvData.nodes.map(normalizeIndices));
+  const a=src.map(normalizeIndices),b=dst.map(normalizeIndices);
+  if(!a.length||a.length>5||!b.length||b.length>5||
+     new Set(a).size!==a.length||new Set(b).size!==b.length||
+     [...a,...b].some(n=>!nodes.has(n))||a.some(n=>b.includes(n))){
+    $('csvError').textContent='输入与输出各填 1 至 5 个不同的已有节点，两组不能重叠。';
+    $('csvError').hidden=false;return;
+  }
+  previous=read();
+  const data={src:src.join(','),dst:dst.join(','),edges:csvData.edges,verify:previous.verify,
+              importedFile:csvName};
+  $('csvPanel').close();
+  load(data);
+};
 function labelCase(data) {
   const meta=$('caseInfo'), c=examples[activeCase];
-  meta.hidden=!c&&!previous;
+  meta.hidden=!c&&!previous&&!importedFile;
   $('undoCase').hidden=!previous;
   const edited=c && (data.src!==c.src || data.dst!==c.dst ||
       JSON.stringify(c.edges)!==JSON.stringify(data.edges));
-  $('caseName').textContent=(c?c.title:'空白模型')+(edited?' · 已编辑':'');
-  $('caseOrigin').textContent=c?(c.error&&!edited?'预期报错 · ':'')+c.origin:'';
+  $('caseName').textContent=(c?c.title:importedFile||'空白模型')+(edited?' · 已编辑':'');
+  $('caseOrigin').textContent=c?(c.error&&!edited?'预期报错 · ':'')+c.origin:(importedFile?'本地 CSV · 不上传文件':'');
 }
 $('example').onclick=()=>{
   $('searchCases').value='';

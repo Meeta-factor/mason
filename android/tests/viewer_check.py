@@ -28,7 +28,8 @@ def check(page, apk):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate("""cases=>window.Mason={
         examples:()=>JSON.stringify(cases), version:()=>'test', autoUpdate:()=>false,
-        restore:()=>'', save:data=>window.saved=data, expandDiagram:on=>window.full=on
+        restore:()=>'', save:data=>window.saved=data, expandDiagram:on=>window.full=on,
+        chooseCsv:()=>window.csvRequested=true, solve:data=>window.solved=data
     }""", catalog)
     page.set_content(html)
     page.set_default_timeout(5000)
@@ -192,6 +193,33 @@ def check(page, apk):
     page.tap('#indexKey')
     page.keyboard.type('in')
     assert field.input_value() == 'K_in'
+    # System picker itself is native; exercise the real JS callback with a
+    # parsed feedback graph and confirm invalid/cancel leave the draft intact.
+    before=page.evaluate('window.saved')
+    page.click('#importCsv')
+    assert page.evaluate('window.csvRequested')
+    page.evaluate("window.csvResult('cancel','','')")
+    assert page.evaluate('window.saved') == before
+    page.click('#importCsv')
+    page.evaluate("window.csvResult('parsed',JSON.stringify({error:'CSV 无效'}),'bad.csv')")
+    assert page.locator('#error').inner_text() == 'CSV 无效'
+    assert page.evaluate('window.saved') == before
+    page.click('#importCsv')
+    sample=dict(src='R',dst='',nodes=['R','x','C'],edges=[['R','x','1'],['x','C','G'],['C','x','-H']])
+    page.evaluate("s=>window.csvResult('parsed',JSON.stringify(s),'feedback.csv')", sample)
+    page.click('#applyCsv')
+    assert page.is_visible('#csvError')
+    assert page.evaluate('window.saved') == before
+    page.fill('#csvDst','C')
+    page.click('#applyCsv')
+    assert page.locator('#rows > .grid').count() == 3
+    assert json.loads(page.evaluate('window.saved'))['edges'] == sample['edges']
+    assert page.locator('#caseName').inner_text() == 'feedback.csv'
+    page.click('#solve')
+    assert json.loads(page.evaluate('window.solved'))['dst'] == 'C'
+    page.evaluate("window.receive({error:'test'})")
+    page.click('#undoCase')
+    assert page.evaluate('window.saved') == before
     assert not errors, errors
     print(f'{count} multi-port models, branch math, selection, rotation, pinch, drag and exit passed')
 

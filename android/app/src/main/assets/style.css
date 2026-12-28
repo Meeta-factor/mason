@@ -159,3 +159,13 @@ footer span {font-size:20px;margin-left:8px}
 .nodeName {white-space:nowrap;display:inline-block}
 .nodeName sub,#indexKey sub {font-size:.76em;vertical-align:baseline;position:relative;bottom:-.28em;line-height:0}
 #indexKey {flex:0 0 86px;background:#e2f3ee;color:var(--green);touch-action:manipulation}
+
+.editorActions {gap:12px}
+#importCsv {background:#e2f3ee;border-radius:9px;padding:5px 10px;font-size:14px}
+#csvPanel {width:min(94%,510px);max-height:88vh;overflow:auto;padding:12px 18px;border:0;border-radius:18px;color:var(--ink)}
+#csvPanel::backdrop {background:#061f23a8}
+#csvPanel p {font-size:13px;overflow-wrap:anywhere;color:var(--muted)}
+#csvSummary {font-weight:650}
+#csvError {color:#8b391b!important;background:#ffeae2;padding:8px;border-radius:8px}
+#applyCsv {background:var(--green);color:white;width:100%;border-radius:11px}
+#cancelCsv {font-size:24px;width:42px}
