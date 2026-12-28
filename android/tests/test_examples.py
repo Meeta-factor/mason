@@ -13,8 +13,8 @@ CASES = json.loads((ROOT / "android/app/src/main/assets/examples.json").read_tex
 
 class ExampleTests(unittest.TestCase):
     def test_catalog(self):
-        self.assertEqual(sum("error" not in c for c in CASES.values()), 30)
-        self.assertEqual(sum("error" in c for c in CASES.values()), 9)
+        self.assertEqual(sum("error" not in c for c in CASES.values()), 31)
+        self.assertEqual(sum("error" in c for c in CASES.values()), 8)
         for csv_path in (ROOT / "mason/tikz").glob("*.csv"):
             with self.subTest(csv=csv_path.name), csv_path.open(encoding="utf-8-sig") as f:
                 rows = csv.reader(f)

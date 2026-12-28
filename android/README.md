@@ -16,7 +16,7 @@
 
 0.6.0 在信号流图中使用离线 KaTeX 排版支路增益。支路表仍填写 `G1/(s^2+1)`、`-H_2` 等计算表达式，图上会显示分式、上标和下标。编辑时尚未写完的表达式会暂时显示原文。公式预览只负责排版，求解仍使用 Python 端的校验与计算。
 
-轻点箭头、连线或公式，选中的支路、增益和两端节点会以黄色突出显示，图顶端显示支路方向和完整增益。点另一条支路切换，点同一条或空白处清除。多条支路交叉时，可以直接点公式。旋转、全屏缩放和拖动保留选中状态，编辑模型或切换算例会清除高亮。
+轻点箭头、连线或公式，选中的支路、增益和两端节点会以黄色突出显示，图顶端显示支路方向和完整增益。同时标出对应的支路表行，方便分别修改平行支路的增益、端点或删除其中一条。点另一条支路切换，点同一条或空白处清除。多条支路交叉时，可以直接点公式。旋转、全屏缩放和拖动保留选中状态，编辑模型或切换算例会清除高亮。
 
 ## 信号流图与全屏
 
@@ -26,12 +26,12 @@
 
 ## 离线算例库
 
-从 0.4.0 起，右上角「算例库」收录 30 个可求解模型和 9 项预期报错的输入测试。可按文件名、节点名或增益搜索，加载后可直接修改支路。算例数据在 [examples.json](app/src/main/assets/examples.json)，来源包括仓库的 5 份 CSV、6 份 Notebook、README、网页示例、历史测试和移动端测试。这里只收录信号流图与传递函数计算。
+从 0.4.0 起，右上角「算例库」收录 31 个可求解模型和 8 项预期报错的输入测试。可按文件名、节点名或增益搜索，加载后可直接修改支路。算例数据在 [examples.json](app/src/main/assets/examples.json)，来源包括仓库的 5 份 CSV、6 份 Notebook、README、网页示例、历史测试和移动端测试。这里只收录信号流图与传递函数计算。
 
 - 搜索 `load.csv` 可打开双区域负荷频率控制模型。25 条支路，输入为 PL1、PL2、Pref1、Pref2，输出为 w1、w2、P12、ACE1、ACE2。较长矩阵按输出行、输入列显示通道按钮，点选可查看并复制单个通道的 LaTeX，底栏复制完整矩阵。
 - `loop3.ipynb` 读取的是 `ex2.8.csv`，与 `loop3.csv` 的三个互不接触回路分别收录。
 - 当前 `data.csv` 没有扰动节点 D。`control.ipynb` 的扰动模型使用 [8467513 版本的 data.csv](https://github.com/Meeta-factor/mason/blob/8467513/mason/tikz/data.csv)，保留当前 CSV 作为单独算例。
-- 「输入校验」分组用于检查重复支路、奇异系统等错误提示。历史单元测试来自 [29ee237](https://github.com/Meeta-factor/mason/tree/29ee237/tests)。
+- 「输入校验」分组用于检查奇异系统等错误提示。历史单元测试来自 [29ee237](https://github.com/Meeta-factor/mason/tree/29ee237/tests)。
 
 ## 检查更新
 
@@ -77,8 +77,8 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 
 - 每行给出起点、终点、增益。按支路表自动排图，宽图可以左右滑动。多个输入或输出按行填写，兼容中英文逗号。
 - 增益支持英文变量名、精确小数、四则运算、括号和整数幂。例如 `-H`、`G1*G2`、`1/(s^2+2*s+1)`。请显式写出乘号。输入只通过限定的算术语法转换成 SymPy 对象。
-- 同方向平行支路需先合并。无通路的矩阵元素按零处理。已有输出到输入的支路时，保留 Mason 结果并跳过该通道的 Shannon–Happ 复核。
-- 此版本面向中小型教学例题。最多 32 条支路、5 个输入、5 个输出、10 个简单回路、每通道 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
+- 同方向平行支路可分行输入。Mason 回路和前向通路按同向增益之和计算，图中保留各支路的箭头和公式。无通路的矩阵元素按零处理。Shannon–Happ 复核会把闭合支路的增益加到已有反向支路上。
+- 此版本面向中小型教学例题。最多 32 条原始支路、5 个输入和 5 个输出。同向增益合并后的拓扑最多有 10 个简单回路，每通道最多有 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
 - 当前以支路表编辑模型，图为自动预览。桌面端的 python-control、TikZ 和 Streamlit 未打包。
 
 ## 构建
@@ -92,7 +92,7 @@ cd android
 # .\gradlew.bat :app:assembleDebug
 ```
 
-在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Preview（包名 `io.github.meetafactor.mason.preview`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
+在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Parallel Preview（包名 `io.github.meetafactor.mason.preview.parallel`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
 
 默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
 

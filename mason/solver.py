@@ -1,5 +1,6 @@
 from __future__ import annotations
 from abc import ABC
+from copy import copy
 import itertools
 import networkx as nx
 import sympy as sp
@@ -16,7 +17,7 @@ class BaseSFGSolver(ABC):
     The graph is internally represented as a directed graph (DiGraph),
     where:
         - Nodes represent system variables
-        - Edges represent signal flow with associated gains
+        - Edges store the sum of all branch gains between their endpoints
 
     Key Capabilities
     ----------------
@@ -40,11 +41,15 @@ class BaseSFGSolver(ABC):
 
     def add_edge(self, u, v, gain):
         """
+        同方向支路的增益相加。
         gain 可以是:
         - SymPy 符号/表达式
         - 字符串，如 'G1', '-H1', 'G2*H3'
         """
-        self.G.add_edge(u, v, gain=sp.sympify(gain))
+        weight = sp.sympify(gain)
+        if self.G.has_edge(u, v):
+            weight += self.G[u][v]["gain"]
+        self.G.add_edge(u, v, gain=weight)
 
     def add_edges_from(self, edge_list):
         """
@@ -307,7 +312,7 @@ class MasonSolver(BaseSFGSolver):
     The graph is internally represented as a directed graph (DiGraph),
     where:
         - Nodes represent system variables
-        - Edges represent signal flow with associated gains
+        - Edges store the sum of all branch gains between their endpoints
 
     Key Capabilities
     ----------------
@@ -419,54 +424,46 @@ class ShannonHappSolver(BaseSFGSolver):
         """
         T = sp.Symbol(T_symbol)
 
-        # ---- 备份原图状态，临时闭图，算完后恢复 ----
-        if self.G.has_edge(sink, source):
-            raise ValueError(
-                f"原图中已存在边 {sink} -> {source}，"
-                f"直接添加 1/{T_symbol} 会覆盖旧边。"
-                "如果你后面要支持并行边，建议把 DiGraph 改成 MultiDiGraph。"
-            )
+        if any(data["gain"].has(T) for _, _, data in self.G.edges(data=True)):
+            T = sp.Dummy(T_symbol)
 
-        self.add_edge(sink, source, 1 / T)
+        # The artificial return branch adds to the existing return gain.
+        closed = copy(self)
+        closed.G = self.G.copy()
+        closed.add_edge(sink, source, 1 / T)
+        closed_loops = closed.loops()
+        expr = closed.delta_from_loops(closed_loops)
 
-        try:
-            closed_loops = self.loops()
-            expr = self.delta_from_loops(closed_loops)
+        nt_groups = closed.non_touching_loop_groups(closed_loops)
 
-            nt_groups = self.non_touching_loop_groups(closed_loops)
-
-            debug_info = {
-                "T_symbol": T,
-                "closed_edge": {
-                    "from": sink,
-                    "to": source,
-                    "gain": sp.simplify(1 / T),
-                },
-                "closed_loops": [
+        debug_info = {
+            "T_symbol": T,
+            "closed_edge": {
+                "from": sink,
+                "to": source,
+                "gain": sp.simplify(1 / T),
+            },
+            "closed_loops": [
+                {
+                    "loop": loop,
+                    "gain": closed.loop_gain(loop),
+                }
+                for loop in closed_loops
+            ],
+            "non_touching_groups": {
+                r: [
                     {
-                        "loop": loop,
-                        "gain": self.loop_gain(loop),
+                        "loops": list(group),
+                        "gain_product": sp.simplify(
+                            sp.prod(closed.loop_gain(loop) for loop in group)
+                        ),
                     }
-                    for loop in closed_loops
-                ],
-                "non_touching_groups": {
-                    r: [
-                        {
-                            "loops": list(group),
-                            "gain_product": sp.simplify(
-                                sp.prod(self.loop_gain(loop) for loop in group)
-                            ),
-                        }
-                        for group in groups
-                    ]
-                    for r, groups in nt_groups.items()
-                },
-                "characteristic_expression": sp.simplify(expr),
-            }
-
-        finally:
-            # 恢复原图
-            self.G.remove_edge(sink, source)
+                    for group in groups
+                ]
+                for r, groups in nt_groups.items()
+            },
+            "characteristic_expression": sp.simplify(expr),
+        }
 
         return sp.simplify(expr), T, closed_loops, debug_info
 
@@ -503,7 +500,11 @@ class ShannonHappSolver(BaseSFGSolver):
         )
 
         eq = sp.Eq(expr, 0)
-        sols = sp.solve(eq, T)
+        if not expr.has(T) and expr != 0:
+            # A vanishing closure coefficient corresponds to zero transfer.
+            sols = [sp.S.Zero]
+        else:
+            sols = sp.solve(eq, T)
 
         if not sols:
             raise ValueError("Shannon-Happ 方程未能解出传递函数")

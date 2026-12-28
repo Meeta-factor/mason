@@ -67,9 +67,17 @@ function svg(parent,tag,attrs,text) {
   return el;
 }
 function draw(data) {
-  const edges=data.edges.map(([a,b,gain])=>[
-    normalizeIndices(a.trim()),normalizeIndices(b.trim()),gain.trim()
+  const edges=data.edges.map(([a,b,gain],index)=>[
+    normalizeIndices(a.trim()),normalizeIndices(b.trim()),gain.trim(),index
   ]).filter(([a,b])=>a&&b);
+  const pairs=new Map();
+  for(const edge of edges){
+    const key=JSON.stringify(edge.slice(0,2));
+    if(!pairs.has(key)) pairs.set(key,[]);
+    pairs.get(key).push(edge);
+  }
+  for(const pair of pairs.values())
+    pair.forEach((edge,rank)=>edge.push(rank,pair.length));
   const all=[...new Set(edges.flatMap(r=>r.slice(0,2)))];
   const first=names(data.src).map(normalizeIndices),last=names(data.dst).map(normalizeIndices);
   const nodes=[...new Set([...first,...all.filter(n=>!last.includes(n)),...last])].filter(n=>all.includes(n));
@@ -95,11 +103,11 @@ function draw(data) {
   const width=Math.max($('track').clientWidth,(nodes.length-1)*step+88);
   const x=n=>nodes.length===1?width/2:44+nodes.indexOf(n)*(width-88)/(nodes.length-1);
   const lanes=[[],[]];
-  const links=edges.map(([a,b,label],index)=>{
+  const links=edges.map(([a,b,label,index,rank,count])=>{
     const l=x(a),r=x(b),back=l>=r;
     const start=l-1,end=r+1;
     let lane=0;
-    if(back||nodes.indexOf(b)-nodes.indexOf(a)>1){
+    if(rank||back||nodes.indexOf(b)-nodes.indexOf(a)>1){
       const used=lanes[+back];
       const range=l===r?[l-29,l+29]:[Math.min(start,end)+2,Math.max(start,end)-2];
       while(used[lane]?.some(([lo,hi])=>range[1]>lo&&range[0]<hi)) lane++;
@@ -107,20 +115,29 @@ function draw(data) {
       used[lane].push(range);
       lane++;
     }
-    return {l,r,back,label,lane,index,a,b};
+    return {l,r,back,label,lane,index,a,b,rank,count};
   });
   const gap=Math.max(36,...sizes.map(m=>m.h+13));
   const y=gap+12+lanes[0].length*gap, height=y+gap+12+lanes[1].length*gap;
   if(!nodes.length) text(width/2,y+5,'在下方添加第一条支路','#d3e8e5');
   const labels=[];
-  for(const {l,r,back,label,lane,index,a,b} of links){
+  for(const {l,r,back,label,lane,index,a,b,rank,count} of links){
     const c=colors[+back], dir=back?1:-1;
     const h=lane*gap+16,offset=metrics.get(label).h/2+4;
     let d='M'+(l+17)+' '+y+' H'+(r-20),ty=y-offset;
     if(lane){
       const start=y+dir*14,peak=y+dir*(h-14)*4/3+dir*14;
       const dx=back?-9:9;
-      d='M'+(l+dx)+' '+start+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-dx)+' '+(start+dir*3);
+      if(count>1&&a===b){
+        d=parallelLoop(l,y,16,dir,h,rank,count);
+      } else if(count>1){
+        const angle=.24+1.1*rank/(count-1), side=back?-1:1;
+        const sx=side*17*Math.cos(angle), sy=dir*17*Math.sin(angle);
+        const ex=side*20*Math.cos(angle), ey=dir*20*Math.sin(angle);
+        d='M'+(l+sx)+' '+(y+sy)+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-ex)+' '+(y+ey);
+      } else {
+        d='M'+(l+dx)+' '+start+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-dx)+' '+(start+dir*3);
+      }
       ty=y+dir*(h+offset);
     }
     branch(g,index,a,b,label,d,c,back);
@@ -178,6 +195,7 @@ function detail() {
     if(e.check) make('small',channel,'Shannon–Happ · '+e.check);
   }
   const loops=step('回路 · '+a.loops.length);
+  if(a.parallel) make('small',loops,'回路和前向通路按同向支路的合计增益计算。');
   a.loops.forEach((l,i)=>{
     appendNames(make('small',loops),l.nodes);
     line(loops,'L_{'+(i+1)+'} = '+l.gainTex,'L'+(i+1)+' = '+l.gain);

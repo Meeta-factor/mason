@@ -114,8 +114,8 @@ class SharedMason:
         return numerator / self.delta, {"forward_paths": rows, "numerator": numerator}
 
     def verify(self, source, sink, numerator):
-        # In the closed graph, the coefficient of the added edge is -N.
-        # Each disjoint group can include at most one cycle containing it.
+        # For the coefficient of the new return branch, use unit gain
+        # on that pair. The original return gain contributes only to Δ.
         closed = self.graph.copy()
         closed.add_edge(sink, source, gain=sp.S.One)
         coefficient = sp.S.Zero
@@ -131,7 +131,7 @@ def calculate(data):
     sources, sinks = ports(data["src"]), ports(data["dst"])
     if set(sources) & set(sinks):
         raise ValueError("输入和输出不能使用同一节点")
-    graph, edges = nx.DiGraph(), []
+    solver, edges = MasonSolver(), []
     if not 1 <= len(data["edges"]) <= 32:
         raise ValueError("请设置 1 至 32 条支路")
     for i, row in enumerate(data["edges"], 1):
@@ -139,22 +139,19 @@ def calculate(data):
         u, v = normalize_indices(u), normalize_indices(v)
         if not NODE.fullmatch(u) or not NODE.fullmatch(v):
             raise ValueError(f"第 {i} 行节点需填 1 至 12 个字母、数字、汉字或下划线")
-        if graph.has_edge(u, v):
-            raise ValueError(f"第 {i} 行重复，请相加合并 {u} → {v} 的增益")
         try:
             weight = gain(raw)
         except ValueError as exc:
             raise ValueError(f"第 {i} 行增益有误，{exc}") from None
         edges.append((u, v, weight))
-        graph.add_edge(u, v)
+        solver.add_edge(u, v, weight)
+    graph = solver.G
     for p in sources + sinks:
         if p not in graph:
             raise ValueError(f"支路中找不到节点 {p}")
     loops = list(islice(nx.simple_cycles(graph), 11))
     if len(loops) > 10:
         raise ValueError("简单回路超过 10 个，请先合并部分支路")
-    solver = MasonSolver()
-    solver.add_edges_from(edges)
     shared = SharedMason(solver, loops) if len(edges) >= 13 else None
     delta = shared.delta if shared else solver.delta_from_loops(loops)
     singular = (sp.expand_mul(sp.together(delta).as_numer_denom()[0]) == 0
@@ -176,11 +173,9 @@ def calculate(data):
                 value, info = sp.Integer(0), {"forward_paths": []}
             check = ""
             if data.get("verify"):
-                if graph.has_edge(out, inp):
-                    check = "已有反向支路，跳过复核"
-                elif not paths or value == 0:
+                if not paths or value == 0:
                     check = "零传递，跳过复核"
-                elif len(paths) + len(loops) > 10:
+                elif not graph.has_edge(out, inp) and len(paths) + len(loops) > 10:
                     check = "闭图回路过多，跳过复核"
                 elif shared:
                     ok = shared.verify(inp, out, info["numerator"])
@@ -217,7 +212,7 @@ def calculate(data):
                 deltaTex=sp.latex(delta),
                 latex=sp.latex(result), sources=sources, sinks=sinks,
                 loops=loop_data,
-                groups=combinations)
+                groups=combinations, parallel=graph.number_of_edges() < len(edges))
 
 
 def solve(payload):

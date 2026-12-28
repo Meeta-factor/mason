@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "android/app/src/main/python"))
 import mobile_core
 mobile_core.__path__.append(str(ROOT / "mason"))
-from bridge import solve
+from bridge import gain, solve
+from mobile_core.solver import MasonSolver, MIMOSFGSolver, ShannonHappSolver
 
 
 def run(edges, src="R", dst="C", verify=True):
@@ -72,7 +73,9 @@ class OfflineTests(unittest.TestCase):
         for fragment in ("G_{12}", "H_{1b}", "K_{2}"):
             self.assertIn(fragment, result["latex"])
         self.assertEqual(run([["R", "C", "G12+G₁₂+G_12+G_{12}"]])["text"], "4*G12")
-        self.assertIn("重复", run([["R1", "C", "G"], ["R_1", "C", "H"]], "R₁")["error"])
+        aliased = run([["R1", "C", "G"], ["R_1", "C", "H"]], "R₁")
+        self.assertEqual(aliased["text"], "G + H")
+        self.assertTrue(aliased["parallel"])
 
     def test_invalid_subscript(self):
         for token in ("G_{}", "G_{a+b}", "G_{12", "G_{1}2", "G_{__import__(x)}", "G_{1}/0"):
@@ -87,16 +90,85 @@ class OfflineTests(unittest.TestCase):
     def test_exact_rational(self):
         self.assertEqual(run([["R", "C", "0.25*s^2"]])["text"], "s**2/4")
 
-    def test_duplicate_edge(self):
-        self.assertIn("重复", run([["R", "C", "G"], ["R", "C", "H"]])["error"])
+    def assert_node_equations(self, edges, sources, sinks):
+        # Assemble x_v - Σ(g_uv*x_u) = r_v from each physical row.
+        parsed = [(u, v, gain(raw)) for u, v, raw in edges]
+        nodes = sorted({node for u, v, _ in parsed for node in (u, v)})
+        index = {node: i for i, node in enumerate(nodes)}
+        system = sp.eye(len(nodes))
+        for u, v, weight in parsed:
+            system[index[v], index[u]] -= weight
+        response = system.inv().extract([index[n] for n in sinks], [index[n] for n in sources])
+        scope = {str(symbol): symbol for _, _, weight in parsed for symbol in weight.free_symbols}
+        result = run(edges, ",".join(sources), ",".join(sinks))
+        self.assertTrue(result["parallel"])
+        self.assertEqual(sp.cancel(sp.sympify(result["delta"], locals=scope) - system.det()), 0)
+        for i, (out, inp) in enumerate((out, inp) for out in sinks for inp in sources):
+            entry = result["entries"][i]
+            self.assertEqual((entry["dst"], entry["src"]), (out, inp))
+            value = sp.sympify(entry["value"], locals=scope)
+            self.assertEqual(sp.cancel(value - response[i // len(sources), i % len(sources)]), 0)
+            self.assertEqual(entry["check"], "两种算法一致")
+        for backend in (MasonSolver, ShannonHappSolver):
+            solver = MIMOSFGSolver(backend)
+            solver.load_from_dict(dict(edges=parsed, sources=sources, sinks=sinks))
+            matrix, _ = solver.solve()
+            self.assertEqual((matrix - response).applyfunc(sp.cancel), sp.zeros(*response.shape))
+        return result
+
+    def test_parallel_negative_feedback(self):
+        edges = [["R", "C", "G1"], ["R", "C", "G2"], ["C", "R", "-H"]]
+        result = self.assert_node_equations(edges, ["R"], ["C"])
+        g1, g2, h = sp.symbols("G1 G2 H")
+        expected = (g1 + g2) / (1 + h*(g1 + g2))
+        self.assertEqual(sp.cancel(sp.sympify(result["text"]) - expected), 0)
+        path, = result["entries"][0]["paths"]
+        self.assertEqual(path["gainTex"], "G_{1} + G_{2}")
+        self.assertEqual(result["groups"], [])
+
+    def test_parallel_rational_paths_and_non_touching_loops(self):
+        edges = [["R", "x", "G1/(s+1)"], ["R", "x", "G2"],
+                 ["x", "C", "B_1"], ["x", "C", "B_2"], ["C", "x", "-H"],
+                 ["R", "R", "-A"], ["R", "R", "-B"]]
+        result = self.assert_node_equations(edges, ["R"], ["C"])
+        self.assertEqual(len(result["loops"]), 2)
+        self.assertEqual(result["groups"], [[1, 2]])
+
+    def test_parallel_shared_mimo(self):
+        edges = [["R1", "C1", "A"], ["R1", "C1", "B"], ["R2", "C1", "C"],
+                 ["R2", "C2", "D"], ["R2", "C2", "E"],
+                 ["C1", "R1", "-F"], ["C1", "R1", "-J"],
+                 ["C2", "C2", "-U"], ["C2", "C2", "-V"],
+                 ["C1", "C2", "1/3"], ["C1", "C2", "1/4"],
+                 ["x", "x", "-1/5"], ["x", "x", "-1/6"]]
+        self.assert_node_equations(edges, ["R2", "R1"], ["C2", "C1"])
+
+    def test_parallel_cancellation(self):
+        edges = [["R", "C", "G"], ["R", "C", "-G"]]
+        result = run(edges)
+        self.assertEqual(result["text"], "0")
+        solver = ShannonHappSolver()
+        solver.add_edges_from(edges)
+        self.assertEqual(solver.transfer_function("R", "C")[0], 0)
+
+    def test_shannon_existing_return_and_symbol(self):
+        solver = ShannonHappSolver()
+        solver.add_edges_from([("R", "C", "T"), ("C", "R", "-H"), ("C", "R", "-J")])
+        t, h, j = sp.symbols("T H J")
+        gain_before = solver.G["C"]["R"]["gain"]
+        for _ in range(2):
+            value, _ = solver.transfer_function("R", "C")
+            self.assertEqual(sp.cancel(value - t/(1+t*(h+j))), 0)
+            self.assertEqual(solver.G["C"]["R"]["gain"], gain_before)
 
     def test_singular(self):
         self.assertIn("Δ", run([["R", "C", "1"], ["C", "C", "1"]])["error"])
+        self.assertIn("Δ", run([["R", "C", "1"], ["C", "C", "1/2"], ["C", "C", "1/2"]])["error"])
 
     def test_reverse_edge(self):
         result = run([["R", "C", "1"], ["C", "R", "-2"]])
         self.assertEqual(result["text"], "1/3")
-        self.assertIn("跳过复核", result["entries"][0]["check"])
+        self.assertEqual(result["entries"][0]["check"], "两种算法一致")
 
 
 if __name__ == "__main__":

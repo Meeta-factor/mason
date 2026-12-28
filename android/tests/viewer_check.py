@@ -90,8 +90,10 @@ def check(page, apk):
         assert page.evaluate('selectedEdge') == i
         assert page.locator('.branch.lit').count() == (i >= 0)
         assert page.locator('.gainBox.lit').count() == (i >= 0)
+        assert page.locator('#rows .grid.lit').count() == (i >= 0)
         if i >= 0:
-            path = page.locator('.branch').nth(i)
+            path = page.locator(f'.branch[data-edge="{i}"]')
+            assert page.locator('#rows .grid').nth(i).evaluate("row=>row.classList.contains('lit')")
             ends = {path.get_attribute('data-from'), path.get_attribute('data-to')}
             assert path.get_attribute('marker-end') == 'url(#tip2)'
             assert page.locator('.endNode').count() == len(ends)
@@ -152,6 +154,44 @@ def check(page, apk):
         tap_path(i, 0.5)
         selected(i)
     page.click('#collapse')
+
+    # The editable row, formula and arrow all refer to the same physical branch.
+    pick('parallel')
+    page.click('#expand')
+    for i in (0, 1, 2):
+        tap_path(i)
+        selected(i)
+        page.locator(f'.gainBox[data-edge="{i}"]').tap()
+        selected(-1)
+    page.click('#collapse')
+    rows = page.locator('#rows .grid')
+    rows.nth(1).locator('input').nth(2).fill('G_{25}/(s+1)')
+    assert page.locator('.gainBox[data-edge="1"] .mfrac').count() == 1
+    assert page.evaluate('JSON.parse(window.saved).edges') == [
+        ['R', 'C', 'G1'], ['R', 'C', 'G_{25}/(s+1)'], ['C', 'R', '-H']
+    ]
+    rows.nth(0).locator('button').click()
+    assert page.locator('.branch').count() == 2
+    assert page.locator('.branch[data-edge="0"]').get_attribute('data-gain') == 'G_{25}/(s+1)'
+    # An incomplete draft row must not shift the identity of a visible arrow.
+    rows.nth(0).locator('input').first.fill('')
+    page.click('#expand')
+    page.locator('.gainBox[data-edge="1"]').tap()
+    selected(1)
+    page.click('#collapse')
+
+    for inputs, extra in [('R', []), ('R,R2', [['R2', 'C', 'J']])]:
+        page.evaluate("""([src,extra])=>load({src,dst:'C',verify:true,edges:[
+            ['R','C','G_1'],['R','C','G_1'],['C','C','-H_1'],['C','C','-H_2'],...extra
+        ]})""", [inputs, extra])
+        assert page.locator('.gainBox .msupsub').count() == 4
+        page.click('#expand')
+        for i in range(4):
+            tap_path(i)
+            selected(i)
+            page.locator(f'.gainBox[data-edge="{i}"]').tap()
+            selected(-1)
+        page.click('#collapse')
 
     pick('load')
     page.click('#expand')

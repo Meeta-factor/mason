@@ -13,8 +13,8 @@ android {
         versionName '0.8.0'
         // Optional parallel install for test builds signed with a different key.
         def preview = project.hasProperty('masonPreview')
-        if (preview) applicationIdSuffix '.preview'
-        manifestPlaceholders = [appLabel: preview ? 'Mason Solver Preview' : 'Mason Solver']
+        if (preview) applicationIdSuffix '.preview.parallel'
+        manifestPlaceholders = [appLabel: preview ? 'Mason Solver Parallel Preview' : 'Mason Solver']
         ndk { abiFilters (project.findProperty('masonAbi') ?: 'arm64-v8a') }
     }
     compileOptions {

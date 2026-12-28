@@ -38,10 +38,10 @@ function portLayout(first,last,nodes,edges,metrics) {
   }));
   // Reserve outside lanes for long links, keeping arrows clear of intermediate nodes.
   const lanes=[[],[]], sideSlots=new Map();
-  const paths=edges.map(([a,b,label])=>{
+  const paths=edges.map(([a,b,label,index,rank,count])=>{
     const p=points.get(a), q=points.get(b);
     const back=p.k>q.k || (p.k===q.k && p.y>=q.y);
-    const link={p,q,label,back};
+    const link={p,q,label,back,index,rank,count};
     if(p.k===q.k){
       const side=p.k===0?-1:1;
       const key=p.k;
@@ -49,10 +49,10 @@ function portLayout(first,last,nodes,edges,metrics) {
       sideSlots.set(key,(sideSlots.get(key)||0)+1);
     } else {
       const direct=back&&p.k===q.k+1&&p.y!==q.y&&!edges.some(([i,j])=>i===b&&j===a);
-      if(direct) return link;
+      if(direct&&!rank) return link;
       const blocked=[...points.values()].some(n=>
       n.k>p.k && n.k<q.k && Math.abs(n.y-p.y-(q.y-p.y)*(n.x-p.x)/(q.x-p.x))<n.r+16);
-      if(!back&&!blocked) return link;
+      if(!rank&&!back&&!blocked) return link;
       const lo=Math.min(p.x,q.x),hi=Math.max(p.x,q.x);
       const side=Number(p.y+q.y>depth || (p.y+q.y===depth&&back));
       const used=lanes[side];
@@ -94,18 +94,29 @@ function portLayout(first,last,nodes,edges,metrics) {
   return {points,paths,width,depth};
 }
 
+// Nested self-loops use different sockets, even when their gains are identical.
+function parallelLoop(x,y,r,dir,height,rank,count){
+  const angle=.35+rank/(count-1), reach=2*r+height/3;
+  const sx=r*Math.sin(angle), sy=r*Math.cos(angle);
+  const ex=(r+3)*Math.sin(angle), ey=(r+3)*Math.cos(angle);
+  const peak=y+dir*(8*height-sy-ey)/6;
+  return 'M'+(x-sx)+' '+(y+dir*sy)+' C'+(x-reach)+' '+peak+' '+(x+reach)+' '+peak+' '+(x+ex)+' '+(y+dir*ey);
+}
+
 function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
   const {points,paths,width,depth}=portLayout(first,last,nodes,edges,metrics);
   const occupied=[];
   for(const n of points.values())
     occupied.push({x:n.x,y:n.y,w:n.r+5,h:n.r+5});
   const labels=[];
-  for(const {p,q,back,label,via,bow,lane,start,end} of paths){
+  const loopGap=Math.max(36,...[...metrics.values()].map(m=>m.h+12));
+  for(const {p,q,back,label,via,bow,lane,start,end,index,rank,count} of paths){
     let d;
     const x=p.x,y=p.y,u=q.x,v=q.y;
     if(p===q){
       const dir=y<depth/2?-1:1, s=dir*Math.sqrt(p.r*p.r-13*13);
-      d='M'+(x-13)+' '+(y+s)+' C'+(x-64)+' '+(y+dir*77)+' '+(x+64)+' '+(y+dir*77)+' '+(x+13)+' '+(y+s+dir*4);
+      d=count>1?parallelLoop(x,y,p.r,dir,65+rank*loopGap,rank,count):
+        'M'+(x-13)+' '+(y+s)+' C'+(x-64)+' '+(y+dir*77)+' '+(x+64)+' '+(y+dir*77)+' '+(x+13)+' '+(y+s+dir*4);
     } else if(bow){
       d='M'+start+' C'+(x+2*bow)+' '+start[1]+' '+(x+2*bow)+' '+end[1]+' '+end;
     } else if(via!==undefined){
@@ -120,7 +131,6 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
       d='M'+start+' L'+end;
     }
     const color=colors[+back];
-    const index=labels.length;
     const path=branch(g,index,p.name,q.name,label,d,color,back);
     labels.push({path,color,label,via,bow,index,diagonal:y!==v});
   }
@@ -374,7 +384,7 @@ function branch(g,index,from,to,label,d,color,back){
   const path=svg(g,'path',{d,fill:'none',stroke:color,'stroke-width':1.9,
     'marker-end':'url(#tip'+(+back)+')','data-tip':+back,'data-edge':index,
     'data-from':from,'data-to':to,'data-gain':label,tabindex:0,role:'button',
-    'aria-label':from+' → '+to+'  '+label,class:'branch'});
+    'aria-label':'第 '+(index+1)+' 行 · '+from+' → '+to+'  '+label,class:'branch'});
   svg(path,'title',{},path.getAttribute('aria-label'));
   return path;
 }
@@ -382,7 +392,7 @@ function branch(g,index,from,to,label,d,color,back){
 let selectedEdge=-1;
 function highlightEdge(index){
   const g=$('graph'),links=g.querySelectorAll('.branch');
-  const chosen=links[index];
+  const chosen=Array.from(links).find(path=>Number(path.dataset.edge)===index);
   selectedEdge=chosen?index:-1;
   $('plot').classList.toggle('selecting',!!chosen);
   for(const path of links){
@@ -396,12 +406,14 @@ function highlightEdge(index){
   for(const node of g.querySelectorAll('[data-node]'))
     node.classList.toggle('endNode',!!chosen&&
       (node.dataset.node===chosen.dataset.from||node.dataset.node===chosen.dataset.to));
+  Array.from($('rows').children).forEach((row,i)=>row.classList.toggle('lit',i===selectedEdge));
   const info=$('picked');
   info.replaceChildren();
   info.hidden=!chosen;
   if(chosen){
     const {from,to,gain}=chosen.dataset;
-    appendNames(make('strong',info),[from,to]);
+    const title=make('strong',info,'第 '+(index+1)+' 行 · ');
+    appendNames(title,[from,to]);
     info.appendChild(gainElement(gain));
     info.scrollLeft=0;
   }

@@ -143,6 +143,7 @@ footer span {font-size:20px;margin-left:8px}
 .branch:focus-visible {stroke:white;stroke-width:3}
 .selecting .branch:not(.lit),.selecting .gainBox:not(.lit) {opacity:.24}
 .selecting circle:not(.endNode) {opacity:.48}
+.grid.lit input {border-color:#fff17d}
 .branch.lit {stroke:#fff17d;stroke-width:3.3}
 .endNode {stroke:#fff17d;stroke-width:3.5}
 .gainBox.lit .gainMath {background:#fff17d;color:#103c3a}

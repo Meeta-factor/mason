@@ -29,7 +29,7 @@
   "isolated": {"group": "Android · 基础与边界", "title": "零传递通道", "origin": "test_bridge.py · test_disconnected", "src": "a,b", "dst": "c,d", "edges": [["a", "c", "2"], ["b", "d", "3"]]},
   "exact": {"group": "Android · 基础与边界", "title": "小数与有理数", "origin": "test_bridge.py · test_exact_rational", "src": "R", "dst": "C", "edges": [["R", "C", "0.25*s^2"]]},
   "reverse": {"group": "Android · 基础与边界", "title": "已有反向支路", "origin": "test_bridge.py · test_reverse_edge", "src": "R", "dst": "C", "edges": [["R", "C", "1"], ["C", "R", "-2"]]},
-  "duplicate": {"group": "输入校验 · 预期报错", "title": "重复支路", "origin": "test_bridge.py · test_duplicate_edge", "src": "R", "dst": "C", "edges": [["R", "C", "G"], ["R", "C", "H"]], "error": "重复"},
+  "parallel": {"group": "Android · 基础与边界", "title": "同向平行支路与负反馈", "origin": "test_bridge.py · test_parallel_negative_feedback", "src": "R", "dst": "C", "edges": [["R", "C", "G1"], ["R", "C", "G2"], ["C", "R", "-H"]]},
   "singular": {"group": "输入校验 · 预期报错", "title": "行列式为零", "origin": "test_bridge.py · test_singular", "src": "R", "dst": "C", "edges": [["R", "C", "1"], ["C", "C", "1"]], "error": "Δ"},
   "invalid0": {"group": "输入校验 · 预期报错", "title": "属性访问", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "a.b"]], "error": "增益"},
   "invalid1": {"group": "输入校验 · 预期报错", "title": "函数调用", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "eval(2)"]], "error": "增益"},
