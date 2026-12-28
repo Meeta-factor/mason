@@ -122,18 +122,23 @@ def calculate(data):
                     except (ValueError, NotImplementedError):
                         check = "Shannon–Happ 未求出结果"
             row.append(value)
-            entries.append(dict(src=inp, dst=out, value=str(value), check=check,
+            entries.append(dict(src=inp, dst=out, value=str(value), latex=sp.latex(value), check=check,
                                 paths=[dict(nodes=p["path"], gain=str(p["P"]),
-                                            delta=str(p["Delta_k"]))
+                                            delta=str(p["Delta_k"]),
+                                            gainTex=sp.latex(p["P"]),
+                                            deltaTex=sp.latex(p["Delta_k"]))
                                        for p in info["forward_paths"]]))
         matrix.append(row)
     result = matrix[0][0] if len(entries) == 1 else sp.Matrix(matrix)
     groups = solver.non_touching_loop_groups(loops)
+    loop_data = []
+    for loop in loops:
+        g = solver.loop_gain(loop)
+        loop_data.append(dict(nodes=loop + [loop[0]], gain=str(g), gainTex=sp.latex(g)))
     return dict(entries=entries, delta=str(delta), text=str(result),
-                math=sp.mathml(result, printer="presentation"),
+                deltaTex=sp.latex(delta),
                 latex=sp.latex(result), sources=sources, sinks=sinks,
-                loops=[dict(nodes=loop + [loop[0]], gain=str(solver.loop_gain(loop)))
-                       for loop in loops],
+                loops=loop_data,
                 groups=[[loops.index(loop)+1 for loop in group]
                         for batch in groups.values() for group in batch])
 

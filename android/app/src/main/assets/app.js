@@ -134,35 +134,68 @@ function step(title) {
   make('strong',el,title);
   return el;
 }
+// Render only generated math. Unrecognized TeX falls back to selectable text.
+function typeset(node, tex, plain) {
+  node.classList.add('math-line');
+  try {
+    katex.render(tex, node, {
+      displayMode:true, throwOnError:true, trust:false,
+      output:'htmlAndMathml', maxExpand:1000, maxSize:30
+    });
+  } catch (err) {
+    node.textContent=plain;
+  }
+  node.scrollLeft=0;
+}
+function line(card,tex,plain) {
+  typeset(make('div',card),tex,plain);
+}
 function detail() {
   const a=answer, e=a.entries[Number($('entry').value)];
   $('detail').replaceChildren();
-  const channel=step(e.src+' → '+e.dst);
-  make('p',channel,e.value);
-  if(e.check) make('small',channel,'Shannon–Happ · '+e.check);
+  const many=a.entries.length>1;
+  if(many) {
+    const channel=step(e.src+' → '+e.dst);
+    const i=a.sinks.indexOf(e.dst)+1, j=a.sources.indexOf(e.src)+1;
+    line(channel,'T_{'+i+','+j+'} = '+e.latex,e.value);
+    if(e.check) make('small',channel,'Shannon–Happ · '+e.check);
+  }
   const loops=step('回路 · '+a.loops.length);
-  a.loops.forEach((l,i)=>make('p',loops,'L'+(i+1)+' = '+l.gain+'　('+l.nodes.join(' → ')+')'));
-  if(a.groups.length) make('small',loops,'互不接触组合　'+a.groups.map(group=>group.map(i=>'L'+i).join(' × ')).join('，'));
-  make('p',loops,'Δ = '+a.delta);
+  a.loops.forEach((l,i)=>{
+    make('small',loops,l.nodes.join(' → '));
+    line(loops,'L_{'+(i+1)+'} = '+l.gainTex,'L'+(i+1)+' = '+l.gain);
+  });
+  if(a.groups.length) {
+    make('small',loops,'互不接触组合');
+    const items=a.groups.map(group=>group.map(i=>'L_{'+i+'}').join(' '));
+    line(loops,items.join(',\\quad '),a.groups.map(g=>g.map(i=>'L'+i).join(' × ')).join('，'));
+  }
+  line(loops,'\\Delta = '+a.deltaTex,'Δ = '+a.delta);
   const paths=step('前向通路 · '+e.paths.length);
   for(const [i,p] of e.paths.entries()){
     make('small',paths,p.nodes.join(' → '));
-    make('p',paths,'P'+(i+1)+' = '+p.gain+'　 Δ'+(i+1)+' = '+p.delta);
+    const n=i+1;
+    line(paths,'P_{'+n+'} = '+p.gainTex+'\\qquad \\Delta_{'+n+'} = '+p.deltaTex,
+         'P'+n+' = '+p.gain+'　 Δ'+n+' = '+p.delta);
   }
-  make('small',paths,e.paths.length?'T = Σ(Pₖ · Δₖ) / Δ':'无前向通路，该通道传递函数为 0。');
+  if(e.paths.length) {
+    const formula=step('Mason 增益公式');
+    line(formula,'T = \\frac{\\displaystyle\\sum_{k=1}^{'+e.paths.length+'} P_k\\Delta_k}{\\Delta}',
+         'T = Σ(Pₖ · Δₖ) / Δ');
+  } else {
+    make('small',paths,'无前向通路，该通道传递函数为 0。');
+  }
 }
 function render(a) {
   answer=a;
   const many=a.entries.length>1;
   $('title').textContent=many?'传递矩阵':'传递函数';
-  $('eq').replaceChildren();
-  const math=document.createElementNS('http://www.w3.org/1998/Math/MathML','math');
-  // Only the native solver generates markup, from a restricted arithmetic grammar.
-  math.setAttribute('display','block');
-  math.innerHTML=a.math;
-  $('eq').appendChild(math);
-  if(!window.MathMLElement) $('eq').textContent=a.text;
-  $('order').textContent=many?'行 · '+a.sinks.join(', ')+'　列 · '+a.sources.join(', '):a.sinks[0]+' / '+a.sources[0];
+  typeset($('eq'),(many?'\\mathbf{G}':'T')+' = '+a.latex,a.text);
+  $('sourceText').textContent=a.latex;
+  $('texSource').open=false;
+  const check=a.entries[0].check;
+  $('order').textContent=many?'行 · '+a.sinks.join(', ')+'　列 · '+a.sources.join(', '):
+      a.sources[0]+' → '+a.sinks[0]+(check?'　·　Shannon–Happ '+check:'');
   $('entry').replaceChildren();
   a.entries.forEach((e,i)=>make('option',$('entry'),e.src+' → '+e.dst).value=i);
   $('entry').hidden=!many;

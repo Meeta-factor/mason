@@ -50,9 +50,16 @@ footer span {font-size:20px;margin-left:8px}
 #entry {border-radius:9px;padding:8px;background:#e2f3ee;color:var(--green);max-width:60%}
 .step {overflow-wrap:anywhere}
 .step strong {font-size:14px;color:var(--green)}
-.step p {margin:6px 0 2px;font:15px/1.7 monospace}
 .step small {display:block;font-size:13px;color:var(--muted);margin:6px 0}
 @media(max-width:350px){main,header{padding-left:12px;padding-right:12px}.brand{font-size:18px}.legend{gap:8px}}
 @media(min-width:530px){.grid{grid-template-columns:1fr 1fr 3fr 44px}}
 
-#eq math {font-size:24px;width:max-content;margin:0 auto;math-style:normal}
+#eq {font-size:19px}
+.math-line {overflow-x:auto;overflow-y:hidden;max-width:100%;padding:6px 1px;overscroll-behavior-inline:contain}
+.math-line .katex-display {width:max-content;margin:0;padding:2px 4px}
+.math-line .katex {white-space:nowrap;overflow-wrap:normal}
+#eq .katex-display {margin:auto}
+#order {overflow-wrap:anywhere}
+#texSource {border-top:1px solid #e3ece9;margin-top:12px;padding-top:4px}
+#texSource summary {color:var(--green);padding:4px 0 0}
+#sourceText {white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;margin:8px 0 0}

@@ -8,8 +8,8 @@ android {
         applicationId 'io.github.meetafactor.mason'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.2.0'
         ndk { abiFilters (project.findProperty('masonAbi') ?: 'arm64-v8a') }
     }
     compileOptions {
@@ -39,3 +39,35 @@ chaquopy {
 tasks.configureEach {
     if (name.startsWith('merge') && name.endsWith('PythonSources')) dependsOn(syncCore)
 }
+
+// Ship KaTeX and all its fonts inside the app. Only the build needs Maven.
+configurations { katexWeb }
+dependencies {
+    katexWeb('org.webjars.npm:katex:0.18.11') { transitive = false }
+}
+def texDir = layout.buildDirectory.dir('generated/texAssets')
+def katexJar = configurations.katexWeb
+def bundleKatex = tasks.register('bundleKatex') {
+    inputs.files(katexJar)
+    outputs.dir(texDir)
+    doLast {
+        def dest = texDir.get().asFile
+        dest.mkdirs()
+        def web = zipTree(katexJar.singleFile)
+        def read = { path -> web.matching { include "**/katex/0.18.11/${path}" }.singleFile }
+        def css = read('dist/katex.min.css').getText('UTF-8')
+        // No network, file access or custom URL handler is needed at runtime.
+        css = css.replaceAll(/src:url\((fonts\/KaTeX_[\w-]+\.woff2)\)[^}]*/) { match, font ->
+            def data = read("dist/${font}").bytes.encodeBase64().toString()
+            "src:url(data:font/woff2;base64,${data}) format('woff2')"
+        }
+        if (!css.contains('data:font/woff2') || css.contains('url(fonts/')) {
+            throw new GradleException('Incomplete offline KaTeX fonts')
+        }
+        new File(dest,'katex.css').setText(css,'UTF-8')
+        new File(dest,'katex.js').bytes = read('dist/katex.min.js').bytes
+        new File(dest,'KaTeX-LICENSE.txt').bytes = read('LICENSE').bytes
+    }
+}
+android.sourceSets.main.assets.srcDir(texDir)
+tasks.named('preBuild').configure { dependsOn(bundleKatex) }

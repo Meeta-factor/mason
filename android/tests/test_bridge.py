@@ -23,7 +23,10 @@ class OfflineTests(unittest.TestCase):
         result = run([["R", "x", "1"], ["x", "C", "G"], ["C", "x", "-H"]])
         self.assertEqual(result["text"], "G/(G*H + 1)")
         self.assertEqual(result["entries"][0]["check"], "两种算法一致")
-        self.assertIn("mfrac", result["math"])
+        self.assertEqual(result["entries"][0]["latex"], result["latex"])
+        self.assertEqual(result["deltaTex"], "G H + 1")
+        self.assertEqual(result["entries"][0]["paths"][0]["deltaTex"], "1")
+        self.assertEqual(result["loops"][0]["gainTex"], "- G H")
         self.assertIn(r"\frac", result["latex"])
 
     def test_two_feedback_loops(self):
@@ -47,6 +50,15 @@ class OfflineTests(unittest.TestCase):
         result = run([["R1", "C1", "G11"], ["R1", "C2", "G12"],
                       ["R2", "C1", "G21"], ["R2", "C2", "G22"]], "R1,R2", "C1,C2")
         self.assertEqual([e["value"] for e in result["entries"]], ["G11", "G21", "G12", "G22"])
+
+        self.assertIn(r"\begin{matrix}", result["latex"])
+        self.assertEqual(result["entries"][1]["latex"], "G_{21}")
+
+    def test_typeset_path_and_cofactor(self):
+        result = run([["R", "C", "G1/(s^2+1)"], ["x", "x", "-H2"]])
+        path = result["entries"][0]["paths"][0]
+        self.assertEqual(path["gainTex"], r"\frac{G_{1}}{s^{2} + 1}")
+        self.assertEqual(path["deltaTex"], "H_{2} + 1")
 
     def test_disconnected(self):
         result = run([["a", "c", "2"], ["b", "d", "3"]], "a，b", "c,d")

@@ -75,6 +75,8 @@ public final class MainActivity extends Activity {
         });
         page.addJavascriptInterface(new Local(), "Mason");
         String html = asset("index.html")
+            .replace("<!-- katex-css -->", "<style>" + asset("katex.css") + "</style>")
+            .replace("<!-- katex-js -->", "<script>" + asset("katex.js") + "</script>")
             .replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + asset("style.css") + "</style>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);

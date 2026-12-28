@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; font-src data:">
 <title>Mason Solver</title>
+<!-- katex-css -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -36,8 +37,10 @@
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>
- <div class="row"><h2 id="title"></h2><button id="copy">复制公式</button></div>
- <section class="formula"><div id="eq"></div><div id="order"></div></section>
+ <div class="row"><h2 id="title"></h2><button id="copy">复制纯文本</button></div>
+ <section class="formula"><div id="eq"></div><div id="order"></div>
+ <details id="texSource"><summary>查看 LaTeX 源码</summary><pre id="sourceText"></pre></details>
+ </section>
  <div class="row"><h2>求解过程</h2><select id="entry" aria-label="选择通道"></select></div>
  <div id="detail"></div>
 </div>
@@ -45,5 +48,6 @@
 <footer><button id="solve">求解传递函数 <span>→</span></button>
  <button id="back" hidden>←　返回编辑</button><button id="latex" hidden>复制 LaTeX</button>
 </footer>
+<!-- katex-js -->
 <script src="app.js"></script>
 </body></html>

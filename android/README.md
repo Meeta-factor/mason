@@ -2,6 +2,12 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。应用没有申请网络或外部存储权限。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 离线公式排版
+
+0.2.0 使用 KaTeX 排版传递函数、矩阵、各通道结果、回路增益、前向通路、行列式和余因子。较长的公式可在卡片内横向滑动。点「查看 LaTeX 源码」展开最终表达式，底栏可直接复制该表达式，右上角可复制纯文本。
+
+支路增益仍按计算语法输入，例如 `G1/(s^2+1)`。LaTeX 用于显示和复制。遇到无法排版的表达式时，界面会显示纯文本。Gradle 从固定版本的 KaTeX WebJar 提取脚本、样式、WOFF2 字体和许可证，安装后无需下载字体或加载远程网页。
+
 ## 在手机上验证
 
 1. 安装测试 APK 后开启飞行模式，首次打开应用。
@@ -35,7 +41,7 @@ cd android
 
 ## 实现与测试
 
-Java Activity 承载随包分发的 HTML、CSS 和 JavaScript，WebView 负责交互、SVG 与 MathML。Chaquopy 将 Python 3.12、SymPy、mpmath 和 NetworkX 打包。Gradle 的 `syncCore` 从仓库的 `mason/` 复制 `solver.py` 与 `typing_defs.py`，用精简包入口避开桌面展示依赖。单线程工作队列在界面线程之外调用求解器。
+Java Activity 承载随包分发的 HTML、CSS 和 JavaScript，WebView 负责交互、SVG 与 KaTeX 排版。Chaquopy 将 Python 3.12、SymPy、mpmath 和 NetworkX 打包。Gradle 的 `syncCore` 从仓库的 `mason/` 复制 `solver.py` 与 `typing_defs.py`，用精简包入口避开桌面展示依赖。单线程工作队列在界面线程之外调用求解器。
 
 在仓库根目录运行以下命令验证移动端计算接口。
 
