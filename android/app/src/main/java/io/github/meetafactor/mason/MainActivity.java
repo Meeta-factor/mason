@@ -137,6 +137,7 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public String examples() { return asset("examples.json"); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public boolean autoUpdate() { return draft.getBoolean("autoUpdate", false); }
         @JavascriptInterface public void setAutoUpdate(boolean enabled) {

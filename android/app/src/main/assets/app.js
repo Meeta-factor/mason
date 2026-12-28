@@ -1,13 +1,5 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const examples = {
-  base: [['R','x','1'],['x','C','G'],['C','x','-H']],
-  two: [['R','x1','G1'],['x1','x2','G2'],['x2','C','G3'],['x2','x1','-H1'],['C','x2','-H2']],
-  sep: [['R','x','1'],['x','y','G1'],['y','C','G2'],['x','x','-A'],['y','y','-B']],
-  sys: [['R','x','1'],['x','C','10/(s*(s+2))'],['C','x','-1']],
-  matrix: [['R1','C1','G11'],['R1','C2','G12'],['R2','C1','G21'],['R2','C2','G22']],
-  empty: [['','','']]
-};
 let answer, running=false;
 function make(tag,parent,text) {
   const node=document.createElement(tag);
@@ -37,9 +29,11 @@ function add(row) {
 }
 function read() {
   const edges=Array.from($('rows').children,line=>Array.from(line.querySelectorAll('input'),i=>i.value));
-  return {src:$('src').value,dst:$('dst').value,verify:$('verify').checked,edges};
+  return {caseId:activeCase,src:$('src').value,dst:$('dst').value,verify:$('verify').checked,edges};
 }
 function load(data) {
+  activeCase=data.caseId||'';
+  $('track').scrollLeft=0;
   $('src').value=data.src;
   $('dst').value=data.dst;
   $('verify').checked=data.verify;
@@ -55,7 +49,8 @@ function show(result) {
 }
 function change() {
   const data=read();
-  $('add').disabled=data.edges.length>=24;
+  labelCase(data);
+  $('add').disabled=data.edges.length>=32;
   $('error').hidden=true;
   draw(data);
   Mason.save(JSON.stringify(data));
@@ -153,11 +148,17 @@ function line(card,tex,plain) {
 function detail() {
   const a=answer, e=a.entries[Number($('entry').value)];
   $('detail').replaceChildren();
+  for(const button of $('eq').querySelectorAll('[data-channel]'))
+    button.setAttribute('aria-pressed',String(button.dataset.channel===$('entry').value));
   const many=a.entries.length>1;
   if(many) {
     const channel=step(e.src+' → '+e.dst);
     const i=a.sinks.indexOf(e.dst)+1, j=a.sources.indexOf(e.src)+1;
     line(channel,'T_{'+i+','+j+'} = '+e.latex,e.value);
+    if($('eq').querySelector('table')){
+      const copy=make('button',channel,'复制此通道 LaTeX');
+      copy.onclick=()=>Mason.copy(e.latex);
+    }
     if(e.check) make('small',channel,'Shannon–Happ · '+e.check);
   }
   const loops=step('回路 · '+a.loops.length);
@@ -186,21 +187,50 @@ function detail() {
     make('small',paths,'无前向通路，该通道传递函数为 0。');
   }
 }
+// Large symbolic matrices can contain tens of thousands of TeX characters.
+// Keep the complete export, but typeset the selected channel on demand.
+function matrixGrid(a) {
+  const table=make('table',$('eq'));
+  const header=make('tr',table);
+  make('th',header,'出 / 入');
+  for(const input of a.sources) make('th',header,input);
+  a.sinks.forEach((out,i)=>{
+    const row=make('tr',table);
+    make('th',row,out);
+    a.sources.forEach((inp,j)=>{
+      const index=i*a.sources.length+j;
+      const button=make('button',make('td',row),'T'+(i+1)+(j+1));
+      button.dataset.channel=index;
+      button.setAttribute('aria-label',inp+' → '+out);
+      button.onclick=()=>{
+        $('entry').value=String(index);
+        detail();
+        $('detail').scrollIntoView({block:'start'});
+      };
+    });
+  });
+}
 function render(a) {
   answer=a;
   const many=a.entries.length>1;
   $('title').textContent=many?'传递矩阵':'传递函数';
-  typeset($('eq'),(many?'\\mathbf{G}':'T')+' = '+a.latex,a.text);
+  const compact=many&&a.latex.length>650;
+  $('eq').replaceChildren();
+  $('eq').classList.remove('math-line');
+  if(compact) matrixGrid(a);
+  else typeset($('eq'),(many?'\\mathbf{G}':'T')+' = '+a.latex,a.text);
   $('sourceText').textContent=a.latex;
   $('texSource').open=false;
   const check=a.entries[0].check;
   $('order').textContent=many?'行 · '+a.sinks.join(', ')+'　列 · '+a.sources.join(', '):
       a.sources[0]+' → '+a.sinks[0]+(check?'　·　Shannon–Happ '+check:'');
+  if(compact) $('order').textContent='点选通道查看公式 · 底栏复制完整矩阵';
   $('entry').replaceChildren();
   a.entries.forEach((e,i)=>make('option',$('entry'),e.src+' → '+e.dst).value=i);
   $('entry').hidden=!many;
   detail();
   show(true);
+  if($('graph').getBoundingClientRect().height>260) $('results').scrollIntoView();
 }
 function fail(message) {
   $('error').textContent=message;
@@ -228,19 +258,76 @@ $('solve').onclick=()=>{
 $('editor').oninput=change;
 $('entry').onchange=detail;
 $('add').onclick=()=>{const line=add(['','','']);change();line.firstChild.focus();line.scrollIntoView({block:'center'});};
-$('example').onchange=()=>{
-  const key=$('example').value, matrix=key==='matrix';
-  load({src:matrix?'R1,R2':'R',dst:matrix?'C1,C2':'C',edges:examples[key],verify:true});
-  $('example').value='';
-};
 $('back').onclick=()=>show(false);
 $('copy').onclick=()=>Mason.copy(answer.text);
 $('latex').onclick=()=>Mason.copy(answer.latex);
 window.onresize=()=>draw(read());
 for(const id of ['src','dst']) $(id).autocapitalize='off';
-const saved=Mason.restore();
-load(saved?JSON.parse(saved):{src:'R',dst:'C',edges:examples.base,verify:true});
+const examples=JSON.parse(Mason.examples());
+let activeCase='', previous=null;
 
+function dimensions(c) {
+  const m=names(c.dst).length, n=names(c.src).length;
+  return m===1&&n===1?'SISO':m+' × '+n;
+}
+function listExamples() {
+  const query=$('searchCases').value.trim().toLowerCase();
+  const target=$('caseList');
+  target.replaceChildren();
+  let group='', count=0;
+  for(const [key,c] of Object.entries(examples)){
+    const dims=dimensions(c);
+    const text=[c.group,c.origin,c.title,c.src,c.dst,dims,
+                dims!=='SISO'?'MIMO':'',...c.edges.flat()].join(' ').toLowerCase();
+    if(!query.split(/\s+/).every(term=>text.includes(term))) continue;
+    if(group!==c.group){
+      group=c.group;
+      make('h3',target,group);
+    }
+    const button=make('button',target);
+    button.dataset.example=key;
+    const top=make('div',button);
+    top.className='row';
+    make('strong',top,c.title);
+    make('span',top,c.error?'报错':dims);
+    make('small',button,c.origin+' · '+c.edges.length+' 条支路');
+    button.onclick=()=>choose(key);
+    count++;
+  }
+  if(!count) make('p',target,'没有匹配的用例，请试试文件名或节点名。');
+  $('caseCount').textContent=count+' 项';
+  target.scrollTop=0;
+}
+function choose(key) {
+  previous=read();
+  $('catalog').close();
+  const c=examples[key] || {src:'R',dst:'C',edges:[['','','']]};
+  load({src:c.src,dst:c.dst,edges:c.edges,caseId:key,verify:true});
+}
+function labelCase(data) {
+  const meta=$('caseInfo'), c=examples[activeCase];
+  meta.hidden=!c&&!previous;
+  $('undoCase').hidden=!previous;
+  const edited=c && (data.src!==c.src || data.dst!==c.dst ||
+      JSON.stringify(c.edges)!==JSON.stringify(data.edges));
+  $('caseName').textContent=(c?c.title:'空白模型')+(edited?' · 已编辑':'');
+  $('caseOrigin').textContent=c?(c.error&&!edited?'预期报错 · ':'')+c.origin:'';
+}
+$('example').onclick=()=>{
+  $('searchCases').value='';
+  listExamples();
+  $('catalog').showModal();
+};
+$('searchCases').oninput=listExamples;
+$('closeCases').onclick=()=>$('catalog').close();
+$('emptyCase').onclick=()=>choose('');
+$('undoCase').onclick=()=>{
+  const stored=previous;
+  previous=null;
+  load(stored);
+};
+const saved=Mason.restore();
+load(saved?JSON.parse(saved):{...examples.base,caseId:'base',verify:true});
 // The update panel cannot navigate the calculator WebView to a remote page.
 const panel=$('updatePanel');
 let updateState='idle';

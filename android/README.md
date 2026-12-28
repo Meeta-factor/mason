@@ -2,6 +2,15 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 离线算例库
+
+从 0.4.0 起，右上角「算例库」收录 30 个可求解模型和 9 项预期报错的输入测试。可按文件名、节点名或增益搜索，加载后可直接修改支路。算例数据在 [examples.json](app/src/main/assets/examples.json)，来源包括仓库的 5 份 CSV、6 份 Notebook、README、网页示例、历史测试和移动端测试。这里只收录信号流图与传递函数计算。
+
+- 搜索 `load.csv` 可打开双区域负荷频率控制模型。25 条支路，输入为 PL1、PL2、Pref1、Pref2，输出为 w1、w2、P12、ACE1、ACE2。较长矩阵按输出行、输入列显示通道按钮，点选可查看并复制单个通道的 LaTeX，底栏复制完整矩阵。
+- `loop3.ipynb` 读取的是 `ex2.8.csv`，与 `loop3.csv` 的三个互不接触回路分别收录。
+- 当前 `data.csv` 没有扰动节点 D。`control.ipynb` 的扰动模型使用 [8467513 版本的 data.csv](https://github.com/Meeta-factor/mason/blob/8467513/mason/tikz/data.csv)，保留当前 CSV 作为单独算例。
+- 「输入校验」分组用于检查重复支路、奇异系统等错误提示。历史单元测试来自 [29ee237](https://github.com/Meeta-factor/mason/tree/29ee237/tests)。
+
 ## 检查更新
 
 点顶部「检查更新」查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
@@ -12,9 +21,9 @@
 
 仅推送分支代码不会触发更新。维护者需按以下约定创建 GitHub Release。
 
-1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `4` 和 `0.4.0`。
-2. 构建 ARM64 包，核对包名和签名证书。用于覆盖现有安装的 APK 必须延用原签名，签名私钥不得提交仓库。可用 Android Build Tools 的 `apksigner verify --print-certs` 比较新旧 APK。
-3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.4.0`。上传 `MasonSolver-0.4.0-arm64.apk` 或 `MasonSolver-0.4.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
+1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `5` 和 `0.5.0`。
+2. 构建 ARM64 包，核对包名和签名证书。用于覆盖现有安装的 APK 必须沿用原签名，签名私钥不得提交仓库。可用 Android Build Tools 的 `apksigner verify --print-certs` 比较新旧 APK。
+3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.5.0`。上传 `MasonSolver-0.5.0-arm64.apk` 或 `MasonSolver-0.5.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
 4. 客户端从最近 100 条发布记录中按数字版本选取最高的兼容条目，忽略草稿、预发布、其他架构和非本仓库下载地址。若没有符合条件的 APK，会明确提示暂无可用安装包。
 
 可用 JDK 17+ 和 `org.json:json:20250517` 在仓库根目录运行更新逻辑测试。将 `JSON_JAR` 指向本地依赖文件。附加 `--live` 可额外访问实际发布接口。
@@ -36,16 +45,16 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 2. 保留默认模型，点击「求解传递函数」。首次加载 Python 和符号库可能需要几秒。
 3. 确认公式为 `G/(G*H + 1)`，系统行列式为 `G*H + 1`，且 Shannon–Happ 复核一致。
 4. 点「返回编辑」，将第二行增益改为 `10/(s*(s+2))`，第三行改为 `-1`。结果应等价于 `10/(s^2+2*s+10)`。
-5. 从右上角载入 2 × 2 传递矩阵，检查行对应输出、列对应输入，切换通道查看前向通路。可复制纯文本公式或 LaTeX。
+5. 从右上角「算例库」载入 test 的 2 × 2 传递矩阵，检查行对应输出、列对应输入，切换通道查看前向通路。可复制纯文本公式或 LaTeX。
 
-手机保存最近一份草稿。载入示例会替换当前草稿，卸载应用会删除草稿。普通 debug 构建使用本机调试密钥，不同电脑构建的 APK 可能无法互相覆盖安装。
+手机保存最近一份草稿。载入示例会替换当前草稿，载入后可撤销一次，卸载应用会删除草稿。普通 debug 构建使用本机调试密钥，不同电脑构建的 APK 可能无法互相覆盖安装。
 
 ## 输入规则
 
 - 每行给出起点、终点、增益。按支路表自动排图，宽图可以左右滑动。输入或输出有多个节点时用逗号隔开。
 - 增益支持英文变量名、精确小数、四则运算、括号和整数幂。例如 `-H`、`G1*G2`、`1/(s^2+2*s+1)`。请显式写出乘号。输入只通过限定的算术语法转换成 SymPy 对象。
 - 同方向平行支路需先合并。无通路的矩阵元素按零处理。已有输出到输入的支路时，保留 Mason 结果并跳过该通道的 Shannon–Happ 复核。
-- 此版本面向中小型教学例题。最多 24 条支路、4 个输入、4 个输出、10 个简单回路、每通道 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
+- 此版本面向中小型教学例题。最多 32 条支路、5 个输入、5 个输出、10 个简单回路、每通道 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
 - 当前以支路表编辑模型，图为自动预览。桌面端的 python-control、TikZ 和 Streamlit 未打包。
 
 ## 构建
@@ -65,9 +74,11 @@ cd android
 
 Java Activity 承载随包分发的 HTML、CSS 和 JavaScript，WebView 负责交互、SVG 与 KaTeX 排版。Chaquopy 将 Python 3.12、SymPy、mpmath 和 NetworkX 打包。Gradle 的 `syncCore` 从仓库的 `mason/` 复制 `solver.py` 与 `typing_defs.py`，用精简包入口避开桌面展示依赖。单线程工作队列在界面线程之外调用求解器。
 
+13 条及以上支路的图在多通道间复用回路增益、互不接触回路组合和余因子。测试会逐行对照 CSV，并用两组有理数代入独立的节点方程，核对所有算例的行列式和各通道传递函数。
+
 在仓库根目录运行以下命令验证移动端计算接口。
 
 ```bash
 python3.12 -m pip install sympy==1.14.0 mpmath==1.3.0 networkx==3.7
-python3.12 android/tests/test_bridge.py -v
+python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 ```

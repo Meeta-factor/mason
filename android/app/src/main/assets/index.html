@@ -14,13 +14,18 @@
  <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
 </svg>Mason Solver</div>
 <button id="updates" aria-haspopup="dialog">检查更新</button>
-<label class="samples">载入示例 ˅<select id="example" aria-label="载入示例">
-<option value="" disabled selected>载入示例（替换草稿）</option>
-<option value="base">单环负反馈</option><option value="two">双反馈回路</option>
-<option value="sep">互不接触回路</option><option value="sys">二阶系统</option>
-<option value="matrix">2 × 2 传递矩阵</option><option value="empty">空白模型</option>
-</select></label></header>
+<button class="samples" id="example">算例库 ˅</button></header>
+<dialog id="catalog" aria-labelledby="catalogTitle">
+ <div class="row"><h2 id="catalogTitle">算例库 <small id="caseCount"></small></h2><button id="closeCases" aria-label="关闭算例库" autofocus>×</button></div>
+ <input type="search" id="searchCases" aria-label="搜索算例" placeholder="搜索文件名、节点或增益" autocapitalize="off" autocomplete="off">
+ <div id="caseList"></div>
+ <div class="row"><span>载入后可撤销一次</span><button id="emptyCase">＋ 空白模型</button></div>
+</dialog>
 <main>
+<div id="caseInfo" class="row" hidden>
+ <div><strong id="caseName"></strong><small id="caseOrigin"></small></div>
+ <button id="undoCase">撤销载入</button>
+</div>
 <section class="plot">
  <div class="row"><strong>信号流图</strong><span id="count"></span></div>
  <div class="track" id="track"><svg id="graph" role="img" aria-label="信号流图"></svg></div>

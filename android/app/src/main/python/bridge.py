@@ -60,9 +60,55 @@ def gain(text):
 
 def ports(text):
     names = [s for s in re.split(r"[,，\s]+", text.strip()) if s]
-    if not 1 <= len(names) <= 4 or len(set(names)) != len(names):
-        raise ValueError("输入和输出各填 1 至 4 个不同节点，用逗号分隔")
+    if not 1 <= len(names) <= 5 or len(set(names)) != len(names):
+        raise ValueError("输入和输出各填 1 至 5 个不同节点，用逗号分隔")
     return names
+
+
+
+class SharedMason:
+    """Compute the common loop products once for all channels of a large graph."""
+
+    def __init__(self, solver, loops):
+        self.graph = solver.G
+        self.gains = [self.product(c + [c[0]]) for c in loops]
+        self.terms = []
+        indexed = {tuple(c): i for i, c in enumerate(loops)}
+        groups = solver.non_touching_loop_groups(loops)
+        self.groups = [[indexed[tuple(c)] for c in group]
+                       for batch in groups.values() for group in batch]
+        for indices in [[i] for i in range(len(loops))] + self.groups:
+            nodes = frozenset(n for i in indices for n in loops[i])
+            self.terms.append((nodes, sp.prod(-self.gains[i] for i in indices)))
+        self.cofactors = {}
+        self.delta = self.cofactor([])
+
+    def product(self, nodes):
+        return sp.prod(self.graph[u][v]["gain"] for u, v in zip(nodes, nodes[1:]))
+
+    def cofactor(self, path):
+        selected = tuple(i for i, (nodes, _) in enumerate(self.terms) if nodes.isdisjoint(path))
+        if selected not in self.cofactors:
+            self.cofactors[selected] = sp.Add(sp.S.One, *(self.terms[i][1] for i in selected))
+        return self.cofactors[selected]
+
+    def channel(self, paths):
+        rows = [{"path": p, "P": self.product(p), "Delta_k": self.cofactor(p)} for p in paths]
+        numerator = sp.Add(*(p["P"] * p["Delta_k"] for p in rows))
+        return numerator / self.delta, {"forward_paths": rows, "numerator": numerator}
+
+    def verify(self, source, sink, numerator):
+        # In the closed graph, the coefficient of the added edge is -N.
+        # Each disjoint group can include at most one cycle containing it.
+        closed = self.graph.copy()
+        closed.add_edge(sink, source, gain=sp.S.One)
+        coefficient = sp.S.Zero
+        for cycle in nx.simple_cycles(closed):
+            pairs = list(zip(cycle, cycle[1:] + cycle[:1]))
+            if (sink, source) in pairs:
+                product = sp.prod(closed[u][v]["gain"] for u, v in pairs)
+                coefficient -= product * self.cofactor(cycle)
+        return coefficient + numerator == 0 or sp.together(coefficient + numerator) == 0
 
 
 def calculate(data):
@@ -70,8 +116,8 @@ def calculate(data):
     if set(sources) & set(sinks):
         raise ValueError("输入和输出不能使用同一节点")
     graph, edges = nx.DiGraph(), []
-    if not 1 <= len(data["edges"]) <= 24:
-        raise ValueError("请设置 1 至 24 条支路")
+    if not 1 <= len(data["edges"]) <= 32:
+        raise ValueError("请设置 1 至 32 条支路")
     for i, row in enumerate(data["edges"], 1):
         u, v, raw = (cell.strip() for cell in row)
         if not NODE.fullmatch(u) or not NODE.fullmatch(v):
@@ -92,8 +138,11 @@ def calculate(data):
         raise ValueError("简单回路超过 10 个，请先合并部分支路")
     solver = MasonSolver()
     solver.add_edges_from(edges)
-    delta = solver.delta_from_loops(loops)
-    if sp.simplify(delta) == 0:
+    shared = SharedMason(solver, loops) if len(edges) >= 13 else None
+    delta = shared.delta if shared else solver.delta_from_loops(loops)
+    singular = (sp.expand_mul(sp.together(delta).as_numer_denom()[0]) == 0
+                if shared else sp.simplify(delta) == 0)
+    if singular:
         raise ValueError("系统行列式 Δ 为零，无法得到唯一传递函数")
     entries, matrix = [], []
     for out in sinks:
@@ -102,8 +151,12 @@ def calculate(data):
             paths = list(islice(nx.all_simple_paths(graph, inp, out), 33))
             if len(paths) > 32:
                 raise ValueError(f"{inp} → {out} 超过 32 条前向通路，请简化模型")
-            value, info = (solver.transfer_function(inp, out) if paths
-                           else (sp.Integer(0), {"forward_paths": []}))
+            if shared:
+                value, info = shared.channel(paths)
+            elif paths:
+                value, info = solver.transfer_function(inp, out)
+            else:
+                value, info = sp.Integer(0), {"forward_paths": []}
             check = ""
             if data.get("verify"):
                 if graph.has_edge(out, inp):
@@ -112,6 +165,9 @@ def calculate(data):
                     check = "零传递，跳过复核"
                 elif len(paths) + len(loops) > 10:
                     check = "闭图回路过多，跳过复核"
+                elif shared:
+                    ok = shared.verify(inp, out, info["numerator"])
+                    check = "两种算法一致" if ok else "结果待核对"
                 else:
                     other = ShannonHappSolver()
                     other.add_edges_from(edges)
@@ -130,17 +186,21 @@ def calculate(data):
                                        for p in info["forward_paths"]]))
         matrix.append(row)
     result = matrix[0][0] if len(entries) == 1 else sp.Matrix(matrix)
-    groups = solver.non_touching_loop_groups(loops)
+    if shared:
+        combinations = [[i + 1 for i in group] for group in shared.groups]
+    else:
+        groups = solver.non_touching_loop_groups(loops)
+        combinations = [[loops.index(loop)+1 for loop in group]
+                        for batch in groups.values() for group in batch]
     loop_data = []
-    for loop in loops:
-        g = solver.loop_gain(loop)
+    for i, loop in enumerate(loops):
+        g = shared.gains[i] if shared else solver.loop_gain(loop)
         loop_data.append(dict(nodes=loop + [loop[0]], gain=str(g), gainTex=sp.latex(g)))
     return dict(entries=entries, delta=str(delta), text=str(result),
                 deltaTex=sp.latex(delta),
                 latex=sp.latex(result), sources=sources, sinks=sinks,
                 loops=loop_data,
-                groups=[[loops.index(loop)+1 for loop in group]
-                        for batch in groups.values() for group in batch])
+                groups=combinations)
 
 
 def solve(payload):
