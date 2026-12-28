@@ -240,3 +240,36 @@ window.onresize=()=>draw(read());
 for(const id of ['src','dst']) $(id).autocapitalize='off';
 const saved=Mason.restore();
 load(saved?JSON.parse(saved):{src:'R',dst:'C',edges:examples.base,verify:true});
+
+// The update panel cannot navigate the calculator WebView to a remote page.
+const panel=$('updatePanel');
+let updateState='idle';
+window.updateStatus=(state,version)=>{
+  updateState=state;
+  const available=state==='available';
+  const messages={
+    checking:'正在检查 GitHub 上的版本…',
+    available:'发现新版本 v'+version,
+    current:'当前已是最新版本。',
+    empty:'发布页暂时没有可用的 Android 安装包。',
+    limited:'GitHub 暂时限制了请求次数，请稍后再试。',
+    error:'无法连接更新服务，请检查网络后重试。离线求解仍然可用。'
+  };
+  $('updates').textContent=available?'有新版本':'检查更新';
+  $('updates').classList.toggle('available',available);
+  $('updateMessage').textContent=messages[state];
+  $('download').hidden=!available;
+  $('retry').disabled=state==='checking';
+};
+$('updates').onclick=()=>{
+  panel.showModal();
+  if(updateState!=='checking' && updateState!=='available') Mason.check(true);
+};
+$('dismiss').onclick=()=>panel.close();
+$('retry').onclick=()=>Mason.check(true);
+$('download').onclick=()=>Mason.openUpdates(true);
+$('releases').onclick=()=>Mason.openUpdates(false);
+$('autoUpdate').onchange=()=>Mason.setAutoUpdate($('autoUpdate').checked);
+$('installed').textContent='Mason Solver  ·  v'+Mason.version();
+$('autoUpdate').checked=Mason.autoUpdate();
+if($('autoUpdate').checked) Mason.check(false);

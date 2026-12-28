@@ -13,6 +13,7 @@
  <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="#147562" stroke-width="2.5"/>
  <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
 </svg>Mason Solver</div>
+<button id="updates" aria-haspopup="dialog">检查更新</button>
 <label class="samples">载入示例 ˅<select id="example" aria-label="载入示例">
 <option value="" disabled selected>载入示例（替换草稿）</option>
 <option value="base">单环负反馈</option><option value="two">双反馈回路</option>
@@ -48,6 +49,15 @@
 <footer><button id="solve">求解传递函数 <span>→</span></button>
  <button id="back" hidden>←　返回编辑</button><button id="latex" hidden>复制 LaTeX</button>
 </footer>
+<dialog id="updatePanel" aria-labelledby="updateTitle">
+ <div class="row"><h2 id="updateTitle">版本更新</h2><button id="dismiss" aria-label="关闭">×</button></div>
+ <div id="installed"></div>
+ <div id="updateMessage" role="status" aria-live="polite"></div>
+ <button id="download" hidden>在浏览器中下载新版</button>
+ <label class="check"><input id="autoUpdate" type="checkbox">启动时自动检查更新</label>
+ <p>自动检查每 24 小时最多一次。仅向 GitHub 查询版本，不上传模型。下载和安装需手动确认。</p>
+ <div class="row"><button id="releases">查看发布页 ↗</button><button id="retry">重新检查</button></div>
+</dialog>
 <!-- katex-js -->
 <script src="app.js"></script>
 </body></html>

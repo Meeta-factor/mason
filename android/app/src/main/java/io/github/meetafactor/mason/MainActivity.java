@@ -2,6 +2,9 @@ package io.github.meetafactor.mason;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.SharedPreferences;
@@ -24,6 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
+    private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
+    private boolean checking;
+    private UpdateClient.Release pending;
     private WebView page;
     private SharedPreferences draft;
 
@@ -82,7 +88,66 @@ public final class MainActivity extends Activity {
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
 
+    // All UI and pending-release state is confined to the main thread.
+    private void checkUpdates(boolean manual) {
+        if (page == null || checking) return;
+        long now = System.currentTimeMillis();
+        if (!manual && !UpdateClient.due(draft.getBoolean("autoUpdate", false),
+                draft.getLong("lastAuto", 0), now)) return;
+        if (!manual) draft.edit().putLong("lastAuto", now).apply();
+        checking = true;
+        pending = null;
+        notifyUpdate("checking", "");
+        UPDATES.execute(() -> {
+            try {
+                UpdateClient.Release found = UpdateClient.fetch();
+                runOnUiThread(() -> {
+                    checking = false;
+                    if (found == null) notifyUpdate("empty", "");
+                    else if (UpdateClient.newer(found.version, BuildConfig.VERSION_NAME)) {
+                        pending = found;
+                        notifyUpdate("available", found.version);
+                    } else notifyUpdate("current", "");
+                });
+            } catch (IOException | org.json.JSONException | RuntimeException ex) {
+                runOnUiThread(() -> {
+                    checking = false;
+                    String reason = ex.getMessage();
+                    notifyUpdate("HTTP 403".equals(reason) || "HTTP 429".equals(reason)
+                            ? "limited" : "error", "");
+                });
+            }
+        });
+    }
+
+    private void notifyUpdate(String state, String version) {
+        if (page != null) page.evaluateJavascript("window.updateStatus(" +
+                JSONObject.quote(state) + "," + JSONObject.quote(version) + ")", null);
+    }
+
+    private void openRelease(boolean download) {
+        if (page == null || (download && pending == null)) return;
+        String url = download ? pending.download : UpdateClient.PAGE;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, "没有可打开此链接的浏览器", Toast.LENGTH_LONG).show();
+        }
+    }
+
     private final class Local {
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public boolean autoUpdate() { return draft.getBoolean("autoUpdate", false); }
+        @JavascriptInterface public void setAutoUpdate(boolean enabled) {
+            draft.edit().putBoolean("autoUpdate", enabled).apply();
+        }
+        @JavascriptInterface public void check(boolean manual) {
+            runOnUiThread(() -> checkUpdates(manual));
+        }
+        @JavascriptInterface public void openUpdates(boolean download) {
+            runOnUiThread(() -> openRelease(download));
+        }
         @JavascriptInterface public String restore() { return draft.getString("graph", ""); }
         @JavascriptInterface public void save(String json) {
             if (json.length() <= 32000) draft.edit().putString("graph", json).apply();

@@ -63,3 +63,19 @@ footer span {font-size:20px;margin-left:8px}
 #texSource {border-top:1px solid #e3ece9;margin-top:12px;padding-top:4px}
 #texSource summary {color:var(--green);padding:4px 0 0}
 #sourceText {white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace;margin:8px 0 0}
+
+#updates {font-size:14px;margin-left:auto;margin-right:16px}
+#updates.available::before {content:'';display:inline-block;width:7px;height:7px;background:#d48a20;border-radius:50%;margin-right:5px;vertical-align:middle}
+#updatePanel {color:var(--ink);width:min(90%,410px);border:0;border-radius:20px;padding:10px 20px 12px;margin:auto}
+#updatePanel::backdrop {background:#061f23a8}
+#updatePanel h2 {font-size:20px}
+#dismiss {font:26px/1 system-ui;color:var(--muted);width:42px;margin-right:-10px}
+#installed,#updatePanel p {color:var(--muted);font-size:13px}
+#updateMessage {background:#e9f5f0;padding:14px;border-radius:11px;margin:18px 0 10px;color:#104d42}
+#download {background:var(--green);color:white;width:100%;border-radius:11px;margin-bottom:8px;padding:13px}
+#updatePanel .check {padding:10px 0 4px;font-weight:600}
+#updatePanel p {margin:0 0 9px;line-height:1.65}
+#updatePanel .row:last-child {border-top:1px solid var(--line);padding-top:6px;font-size:14px}
+#retry:disabled {opacity:.45}
+@media(max-width:380px){.brand{font-size:17px;gap:4px}.brand svg{width:26px}#updates{margin-right:10px}}
+@media(max-width:340px){.brand svg{display:none}#updates,.samples{font-size:13px}}

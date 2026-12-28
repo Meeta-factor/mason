@@ -1,6 +1,28 @@
 # Mason Solver for Android
 
-这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。应用没有申请网络或外部存储权限。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
+这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
+
+## 检查更新
+
+点顶部「检查更新」查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
+
+点「在浏览器中下载新版」后，手机浏览器负责下载，用户手动打开 APK 并确认安装。应用不会自动安装或申请安装应用权限。查看发布页也会打开外部浏览器。
+
+### 发布兼容版本
+
+仅推送分支代码不会触发更新。维护者需按以下约定创建 GitHub Release。
+
+1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `4` 和 `0.4.0`。
+2. 构建 ARM64 包，核对包名和签名证书。用于覆盖现有安装的 APK 必须延用原签名，签名私钥不得提交仓库。可用 Android Build Tools 的 `apksigner verify --print-certs` 比较新旧 APK。
+3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.4.0`。上传 `MasonSolver-0.4.0-arm64.apk` 或 `MasonSolver-0.4.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
+4. 客户端从最近 100 条发布记录中按数字版本选取最高的兼容条目，忽略草稿、预发布、其他架构和非本仓库下载地址。若没有符合条件的 APK，会明确提示暂无可用安装包。
+
+可用 JDK 17+ 和 `org.json:json:20250517` 在仓库根目录运行更新逻辑测试。将 `JSON_JAR` 指向本地依赖文件。附加 `--live` 可额外访问实际发布接口。
+
+```bash
+javac --release 17 -cp "$JSON_JAR" -d build/update-tests android/app/src/main/java/io/github/meetafactor/mason/UpdateClient.java android/tests/UpdateChecks.java
+java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
+```
 
 ## 离线公式排版
 
