@@ -4,6 +4,7 @@ window.refreshColors=(()=>{
   const get=id=>document.getElementById(id);
   const root=document.documentElement, dialog=get('palette'), hex=get('hexColor');
   const targets=[...get('colorTargets').querySelectorAll('button')];
+  const labels=get('nodeLabels');
   const sliders=[...get('channels').querySelectorAll('input')];
   const keys=targets.map(button=>button.dataset.key);
   const valid=value=>/^#[0-9a-f]{6}$/i.test(value);
@@ -44,6 +45,8 @@ window.refreshColors=(()=>{
     for(const key of [...keys,'selected']) defaults[key]=style.getPropertyValue('--base-'+key).trim();
     const stored=JSON.parse(Mason.colors());
     saved={};
+    if(['ports','none'].includes(stored?.nodeLabels)) saved.nodeLabels=stored.nodeLabels;
+    root.dataset.nodeLabels=labels.value=saved.nodeLabels||'all';
     for(const key of keys) if(valid(stored?.[key])) saved[key]=stored[key];
     const colors=paint(root,saved);
     get('swatches').replaceChildren(...keys.map(key=>{
@@ -77,6 +80,7 @@ window.refreshColors=(()=>{
   }
   function edit(colors,filename=''){
     draft={...colors};
+    labels.value=draft.nodeLabels||'all';
     active='accent';
     get('importName').textContent=filename;
     get('importName').hidden=!filename;
@@ -87,11 +91,17 @@ window.refreshColors=(()=>{
   }
   get('customize').onclick=()=>edit(saved);
   get('cancelColors').onclick=()=>dialog.close();
-  get('resetColors').onclick=()=>{draft={};preview();};
+  labels.onchange=()=>{
+    if(labels.value==='all') delete draft.nodeLabels;
+    else draft.nodeLabels=labels.value;
+  };
+  get('resetColors').onclick=()=>{draft={};labels.value='all';preview();};
   get('saveColors').onclick=()=>{
+    const redraw=draft.nodeLabels!==saved.nodeLabels;
     Mason.setColors(JSON.stringify(draft));
     dialog.close();
     refresh();
+    if(redraw) draw(read());
   };
   for(const button of targets) button.onclick=()=>{
     active=button.dataset.key;
@@ -131,7 +141,14 @@ window.refreshColors=(()=>{
     if(data.error){
       get('themeError').textContent=data.error;
       get('themeError').hidden=false;
-    }else edit(data.colors,name);
+    }else{
+      // Omitted sections of an imported style leave the other section intact.
+      const style={...(data.colors||saved)};
+      const mode=data.nodeLabels||saved.nodeLabels;
+      if(mode==='all') delete style.nodeLabels;
+      else if(mode) style.nodeLabels=mode;
+      edit(style,name);
+    }
   };
   return refresh;
 })();

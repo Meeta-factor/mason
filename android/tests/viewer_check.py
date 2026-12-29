@@ -110,6 +110,40 @@ def check(page, apk):
     page.tap('#saveColors')
     assert page.evaluate('Mason.colors()') == '{}'
 
+    def labels(mode):
+        page.tap('#theme')
+        page.tap('#customize')
+        page.select_option('#nodeLabels', mode)
+        page.tap('#saveColors')
+        assert page.evaluate("document.documentElement.dataset.nodeLabels") == mode
+
+    original = page.evaluate('window.saved')
+    page.locator('.gainBox[data-edge="1"]').tap()
+    labels('ports')
+    assert page.locator('#graph text').all_text_contents() == ['R', 'C']
+    assert page.locator('[data-node="x"].endNode').get_attribute('r') == '5'
+    assert page.locator('.branch.lit').get_attribute('data-edge') == '1'
+    labels('none')
+    assert not page.locator('#graph text').count()
+    assert page.locator('circle[r="5"]').count() == 3
+    assert page.evaluate('window.saved') == original
+    page.locator('.gainBox[data-edge="2"]').tap()
+    assert 'C → x' in page.locator('#picked').inner_text()
+    page.evaluate("""()=>load({src:'R1,R2',dst:'C',verify:true,edges:[
+        ['R1','x','A'],['R2','x','B'],['x','C','G1'],['x','C','G2'],['x','x','-H']
+    ]})""")
+    assert page.locator('circle[r="5"]').count() == 4
+    assert page.evaluate("""()=>[...document.querySelectorAll('.branch')].every(
+        p=>!p.getAttribute('d').includes('NaN') && p.getTotalLength()>10)""")
+    page.locator('.gainBox[data-edge="3"]').tap()
+    assert page.locator('.branch.lit').get_attribute('data-edge') == '3'
+    labels('ports')
+    assert page.locator('#graph text').count() == 3
+    assert page.locator('.branch.lit').get_attribute('data-edge') == '3'
+    labels('all')
+    assert page.locator('#graph text').count() == 4
+    page.evaluate("data=>load(JSON.parse(data))", original)
+
     count = 0
     for key, case in catalog.items():
         if ',' not in case['src'] + case['dst']:

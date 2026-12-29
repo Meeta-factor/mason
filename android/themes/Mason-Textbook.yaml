@@ -1,0 +1,3 @@
+# 仅标出输入和输出，沿用已有配色。改成 none 可把所有节点画成小圆点。
+version: 1
+node_labels: ports

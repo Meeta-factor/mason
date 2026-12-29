@@ -34,3 +34,11 @@ colors:
                      'colors: {accent: !!python/object "#fff000"}', "a" * 16385):
             with self.subTest(text=text[:80]):
                 self.assertIn("error", parse(text))
+
+    def test_node_labels(self):
+        for mode in ("all", "ports", "none"):
+            self.assertEqual(parse("node_labels: " + mode), {"nodeLabels": mode})
+        for bad in ("false", "invalid", "{}", "[]", ""):
+            self.assertIn("error", parse("node_labels: " + bad))
+        self.assertEqual(parse('node_labels: ports\ncolors: {forward: "#123456"}'),
+                         {"nodeLabels": "ports", "colors": {"forward": "#123456"}})

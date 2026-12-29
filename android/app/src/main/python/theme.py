@@ -29,10 +29,19 @@ def import_theme(payload):
         if not raw or len(raw) > 16 * 1024:
             raise ValueError("样式文件为空或超过 16 KiB")
         doc = yaml.compose(raw.decode("utf-8-sig"), Loader=yaml.SafeLoader)
-        root = mapping(doc, {"version", "colors"})
+        root = mapping(doc, {"version", "colors", "node_labels"})
         version = root.get("version")
         if version is not None and (not isinstance(version, yaml.ScalarNode) or version.value != "1"):
             raise ValueError("仅支持 version: 1")
+        style = {}
+        if "node_labels" in root:
+            mode = root["node_labels"]
+            if (not isinstance(mode, yaml.ScalarNode) or mode.tag != "tag:yaml.org,2002:str"
+                    or mode.value not in ("all", "ports", "none")):
+                raise ValueError("node_labels 请填写 all、ports 或 none")
+            style["nodeLabels"] = mode.value
+            if "colors" not in root:
+                return json.dumps(style)
         colors = mapping(root.get("colors"), FIELDS)
         if not colors:
             raise ValueError("colors 下至少需要一种颜色")
@@ -42,7 +51,8 @@ def import_theme(payload):
                     or not HEX.fullmatch(value.value)):
                 raise ValueError(f'{key} 请使用带引号的六位颜色值，例如 "#237C93"')
             result["plot" if key == "background" else key] = value.value.lower()
-        return json.dumps({"colors": result})
+        style["colors"] = result
+        return json.dumps(style)
     except UnicodeDecodeError:
         message = "请使用 UTF-8 编码的 YAML 文件"
     except (yaml.YAMLError, RecursionError):

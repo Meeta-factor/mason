@@ -30,16 +30,23 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <label><input type="radio" name="theme" value="dark">深色</label>
  <button id="importTheme">导入 YAML 样式文件</button>
  <p id="themeError" role="alert" hidden></p>
- <button id="customize" aria-haspopup="dialog">自定义配色 <span id="swatches" aria-hidden="true"></span> ›</button>
+ <button id="customize" aria-haspopup="dialog">自定义样式 <span id="swatches" aria-hidden="true"></span> ›</button>
 </dialog>
 <dialog id="palette" aria-labelledby="paletteTitle">
- <div class="row"><h2 id="paletteTitle">自定义配色</h2><button id="cancelColors" aria-label="取消配色">×</button></div>
+ <div class="row"><h2 id="paletteTitle">自定义样式</h2><button id="cancelColors" aria-label="取消配色">×</button></div>
  <p id="importName" hidden></p>
  <div id="colorPreview" aria-label="支路颜色预览">
   <div style="color:var(--forward)">正向</div>
   <div style="color:var(--reverse)">返回</div>
   <div style="color:var(--highlight)">高亮</div>
  </div>
+ <label class="row nodeStyle">节点名称
+  <select id="nodeLabels">
+   <option value="all">全部显示</option>
+   <option value="ports">仅输入输出</option>
+   <option value="none">全部隐藏</option>
+  </select>
+ </label>
  <div id="colorTargets" role="group" aria-label="选择要调整的颜色">
   <button data-key="accent">主色</button><button data-key="plot">图背景</button>
   <button data-key="forward">正向</button><button data-key="reverse">返回</button>
@@ -56,7 +63,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
   <label>B<input type="range" min="0" max="255" aria-label="蓝色"><output></output></label>
  </div>
  <p id="colorMessage" role="status"></p>
- <div class="row"><button id="resetColors">恢复默认</button><button id="saveColors">保存配色</button></div>
+ <div class="row"><button id="resetColors">恢复默认</button><button id="saveColors">保存样式</button></div>
 </dialog>
 <dialog id="catalog" aria-labelledby="catalogTitle">
  <div class="row"><h2 id="catalogTitle">算例库 <small id="caseCount"></small></h2><button id="closeCases" aria-label="关闭算例库" autofocus>×</button></div>
@@ -93,7 +100,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <div id="rows"></div>
  <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
  <details><summary>怎么输入模型？</summary>
- 每行填一条有向支路。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
+ 每行填一条有向支路。相同名称表示同一节点。在外观主题的「自定义样式」里可隐藏节点名，支路表仍需填写起点和终点。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>

@@ -118,7 +118,9 @@ function draw(data) {
     resizeDiagram();
     return;
   }
-  const step=Math.max(92,...sizes.map(m=>m.w+56),...nodes.map(n=>n.length*14+50));
+  const isPort=n=>first.includes(n)||last.includes(n);
+  const radius=n=>nodeRadius(isPort(n),16);
+  const step=Math.max(92,...sizes.map(m=>m.w+56),...nodes.map(n=>radius(n)===dotRadius?0:n.length*14+50));
   const width=Math.max($('track').clientWidth,(nodes.length-1)*step+88);
   const x=n=>nodes.length===1?width/2:44+nodes.indexOf(n)*(width-88)/(nodes.length-1);
   const lanes=[[],[]];
@@ -143,19 +145,17 @@ function draw(data) {
   for(const {l,r,back,label,lane,index,a,b,rank,count} of links){
     const c=colors[+back], dir=back?1:-1;
     const h=lane*gap+16,offset=metrics.get(label).h/2+4;
-    let d='M'+(l+17)+' '+y+' H'+(r-20),ty=y-offset;
+    const from=radius(a)+1,to=radius(b)+4;
+    let d='M'+(l+from)+' '+y+' H'+(r-to),ty=y-offset;
     if(lane){
-      const start=y+dir*14,peak=y+dir*(h-14)*4/3+dir*14;
-      const dx=back?-9:9;
-      if(count>1&&a===b){
-        d=parallelLoop(l,y,16,dir,h,rank,count);
-      } else if(count>1){
-        const angle=.24+1.1*rank/(count-1), side=back?-1:1;
-        const sx=side*17*Math.cos(angle), sy=dir*17*Math.sin(angle);
-        const ex=side*20*Math.cos(angle), ey=dir*20*Math.sin(angle);
-        d='M'+(l+sx)+' '+(y+sy)+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-ex)+' '+(y+ey);
+      if(a===b){
+        d=parallelLoop(l,y,radius(a),dir,h,rank,count);
       } else {
-        d='M'+(l+dx)+' '+start+' C'+(l+dx*3)+' '+peak+' '+(r-dx*3)+' '+peak+' '+(r-dx)+' '+(start+dir*3);
+        const angle=count>1?.24+1.1*rank/(count-1):1, side=back?-1:1;
+        const sx=side*from*Math.cos(angle), sy=dir*from*Math.sin(angle);
+        const ex=side*to*Math.cos(angle), ey=dir*to*Math.sin(angle);
+        const peak=y+(8*dir*h-sy-ey)/6, dx=side*27;
+        d='M'+(l+sx)+' '+(y+sy)+' C'+(l+dx)+' '+peak+' '+(r-dx)+' '+peak+' '+(r-ex)+' '+(y+ey);
       }
       ty=y+dir*(h+offset);
     }
@@ -163,11 +163,7 @@ function draw(data) {
     labels.push([index,label,(l+r)/2,ty,back]);
   }
   labels.forEach(label=>putGain(g,metrics,...label));
-  for(const n of nodes){
-    const port=first.includes(n)||last.includes(n);
-    svg(g,'circle',{'data-node':n,cx:x(n),cy:y,r:16,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6});
-    nodeText(text,x(n),y,16,n,port);
-  }
+  for(const n of nodes) drawNode(g,text,x(n),y,radius(n),n,isPort(n));
   const box=g.getBBox(),left=Math.min(0,box.x-10),right=Math.max(width,box.x+box.width+10);
   g.setAttribute('viewBox',[left,0,right-left,height].join(' '));
   highlightEdge(selectedEdge);

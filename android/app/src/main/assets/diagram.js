@@ -1,4 +1,20 @@
 'use strict';
+// Suppress labels only in the SVG. Endpoint identity always comes from the model.
+const dotRadius=5;
+function nodeRadius(port,normal){
+  const mode=document.documentElement.dataset.nodeLabels;
+  return mode==='none'||(mode==='ports'&&!port)?dotRadius:normal;
+}
+function drawNode(g,text,x,y,r,name,port){
+  const dot=r===dotRadius;
+  const circle=svg(g,'circle',{'data-node':name,cx:x,cy:y,r,
+    fill:dot?'var(--on-plot)':port?'#e0fff3':'#144e47',
+    stroke:dot?'var(--on-plot)':'#b1f4df','stroke-width':dot?1:1.6});
+  if(dot){
+    circle.setAttribute('aria-label',name);
+    svg(circle,'title',{},name);
+  }else nodeText(text,x,y,r,name,port);
+}
 // Pin ports in matrix order. Ignore feedback during ranking only, never in the solver.
 function portLayout(first,last,nodes,edges,metrics) {
   const inputs=[...new Set(first)].filter(n=>nodes.includes(n));
@@ -34,7 +50,7 @@ function portLayout(first,last,nodes,edges,metrics) {
   cols.forEach((col,k)=>col.forEach((name,i)=>{
     const port=k===0||k===cols.length-1;
     const y=col.length===1?depth/2:depth*i/(col.length-1);
-    points.set(name,{name,x:pad+k*pitch,y,k,port,r:Math.max(18,Math.min(30,6+name.length*4))});
+    points.set(name,{name,x:pad+k*pitch,y,k,port,r:nodeRadius(port,Math.max(18,Math.min(30,6+name.length*4)))});
   }));
   // Reserve outside lanes for long links, keeping arrows clear of intermediate nodes.
   const lanes=[[],[]], sideSlots=new Map();
@@ -96,7 +112,7 @@ function portLayout(first,last,nodes,edges,metrics) {
 
 // Nested self-loops use different sockets, even when their gains are identical.
 function parallelLoop(x,y,r,dir,height,rank,count){
-  const angle=.35+rank/(count-1), reach=2*r+height/3;
+  const angle=count>1?.35+rank/(count-1):.8, reach=Math.max(32,2*r)+height/3;
   const sx=r*Math.sin(angle), sy=r*Math.cos(angle);
   const ex=(r+3)*Math.sin(angle), ey=(r+3)*Math.cos(angle);
   const peak=y+dir*(8*height-sy-ey)/6;
@@ -114,9 +130,8 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
     let d;
     const x=p.x,y=p.y,u=q.x,v=q.y;
     if(p===q){
-      const dir=y<depth/2?-1:1, s=dir*Math.sqrt(p.r*p.r-13*13);
-      d=count>1?parallelLoop(x,y,p.r,dir,65+rank*loopGap,rank,count):
-        'M'+(x-13)+' '+(y+s)+' C'+(x-64)+' '+(y+dir*77)+' '+(x+64)+' '+(y+dir*77)+' '+(x+13)+' '+(y+s+dir*4);
+      const dir=y<depth/2?-1:1;
+      d=parallelLoop(x,y,p.r,dir,65+rank*loopGap,rank,count);
     } else if(bow){
       d='M'+start+' C'+(x+2*bow)+' '+start[1]+' '+(x+2*bow)+' '+end[1]+' '+end;
     } else if(via!==undefined){
@@ -160,8 +175,7 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
     putGain(g,metrics,index,label,best.x,best.y,back);
   }
   for(const {name,x,y,r,port} of points.values()){
-    svg(g,'circle',{cx:x,cy:y,r,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6,'data-node':name});
-    nodeText(text,x,y,r,name,port);
+    drawNode(g,text,x,y,r,name,port);
   }
   const box=g.getBBox();
   const left=Math.min(0,box.x-12), right=Math.max(width,box.x+box.width+12);
