@@ -2,11 +2,25 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 快速入门与使用手册（0.15.0）
+
+首次安装且没有草稿时，点「开始使用」进入七步练习。可以随时跳过或重新练习。已有草稿的用户点「继续编辑」直接回到模型。要主动练习，点左上角 M 回到欢迎页，选择「快速入门」。
+
+1. 依次轻点光圈，添加 R、x 和 C。
+2. 从 R 拖到 x，建立单位增益支路。
+3. 从 x 拖到 C，填写 G 并确认。
+4. 从 C 拖回 x，填写 -H 并确认。
+5. 点 R 设为输入，点 C 设为输出。
+6. 点「求解传递函数」，查看本机计算的结果和 Shannon–Happ 复核结论。
+7. 点反馈支路的箭头、曲线或 −H，查看高亮和分母中 +GH 的由来。
+
+练习使用单独的画布，只记录完成或跳过状态。退出后保留原模型、选中的支路和求解结果。欢迎页的「使用手册」可离线查阅画图、增益、平行支路、MIMO、LaTeX、CSV、YAML 样式和论文插图。练习和手册提供简体中文、英语和日语。
+
 ## 欢迎页（0.14.0）
 
 启动动画结束后，欢迎页显示平行支路与负反馈的动态图和传递函数。点图卡可打开对应的可编辑示例，点「撤销载入」可以恢复原草稿。
 
-- 首次点「开始使用」可进入单环负反馈示例。再次启动时点「继续编辑」恢复本机草稿。
+- 首次从「开始使用」完成或跳过练习后进入单环负反馈示例。再次启动时点「继续编辑」恢复本机草稿。
 - 「新建模型」打开空白编辑器。「模型库」可浏览、收藏和打开本机模型。「导入 CSV」先预览并确认输入输出，取消后保留当前草稿。
 - 点右上角图标切换语言和外观。横屏时示例与操作区会并排显示。
 - 勾选「启动时直接进入编辑器」即可跳过欢迎页。点编辑器或结果页左上角 M 标志可再次打开欢迎页并更改此设置。返回按钮保留当前图和求解结果。该选项独立于启动动画。
@@ -196,6 +210,7 @@ python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/library_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/welcome_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/tutorial_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/launch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/figure_check.py android/app/build/outputs/apk/debug/app-debug.apk

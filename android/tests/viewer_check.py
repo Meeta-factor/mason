@@ -14,7 +14,7 @@ def assets(apk):
             return archive.read('assets/' + name).decode('utf-8')
 
         html = read('index.html')
-        for name in ('locale.js', 'diagram.js', 'colors.js', 'sketch.js', 'library.js', 'app.js', 'figure.js'):
+        for name in ('locale.js', 'diagram.js', 'colors.js', 'sketch.js', 'library.js', 'tutorial.js', 'app.js', 'figure.js'):
             html = html.replace(f'<script src="{name}"></script>', '<script>' + read(name) + '</script>')
         html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + read('style.css') + '</style>')
         html = html.replace('<!-- katex-css -->', '<style>' + read('katex.css') + '</style>')

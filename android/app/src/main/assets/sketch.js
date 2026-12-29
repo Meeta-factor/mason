@@ -11,7 +11,7 @@ function isolatedNode(data){
 
 function renderSketch(g,nodes,edges,inputs,outputs,editing,metrics=measureGains(edges)){
   g.replaceChildren();
-  const defs=svg(g,'defs',{}), prefix=editing?'wireTip':'tip';
+  const defs=svg(g,'defs',{}), prefix=g.id==='lessonGraph'?'lessonTip':editing?'wireTip':'tip';
   const colors=['var(--forward)','var(--reverse)','var(--highlight)'];
   colors.forEach((fill,i)=>{
     const m=svg(defs,'marker',{id:prefix+i,markerWidth:i===2?5:7,markerHeight:i===2?5:7,

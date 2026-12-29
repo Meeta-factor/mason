@@ -117,6 +117,7 @@ public final class MainActivity extends Activity {
             .replace("<script src=\"sketch.js\"></script>", "<script>" + asset("sketch.js") + "</script>")
             .replace("<script src=\"figure.js\"></script>", "<script>" + asset("figure.js") + "</script>")
             .replace("<script src=\"library.js\"></script>", "<script>" + asset("library.js") + "</script>")
+            .replace("<script src=\"tutorial.js\"></script>", "<script>" + asset("tutorial.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -524,6 +525,13 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public String tutorialStatus() {
+            return draft.getString("tutorial", "");
+        }
+        @JavascriptInterface public void setTutorialStatus(String value) {
+            if ("completed".equals(value) || "skipped".equals(value))
+                draft.edit().putString("tutorial", value).apply();
+        }
         @JavascriptInterface public boolean showWelcome() {
             return !restoreActivity && !skipWelcome();
         }
@@ -621,25 +629,35 @@ public final class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public void solve(String json) {
-            if (!busy.compareAndSet(false, true)) return;
-            WORKER.execute(() -> {
-                try {
-                    if (!Python.isStarted())
-                        Python.start(new AndroidPlatform(getApplicationContext()));
-                    deliver(Python.getInstance().getModule("bridge").callAttr("solve", json).toString());
-                } catch (RuntimeException | LinkageError e) {
-                    android.util.Log.e("Mason", "Local solver", e);
-                    deliver("{\"error\":" + JSONObject.quote(message("本地计算失败，", "Local calculation failed: ", "端末での計算に失敗しました：") + e.getMessage()) + "}");
-                }
-            });
+            if (busy.compareAndSet(false, true)) enqueueSolve(json, 0);
+        }
+        @JavascriptInterface public void solveLesson(String json, int request) {
+            if (request > 0) enqueueSolve(json, request);
         }
     }
 
-    private void deliver(String json) {
+    // Both editors use the same Python engine. Lesson replies are tagged so a
+    // late result cannot replace the working graph after leaving the tutorial.
+    private void enqueueSolve(String json, int lesson) {
+        WORKER.execute(() -> {
+            try {
+                if (!Python.isStarted())
+                    Python.start(new AndroidPlatform(getApplicationContext()));
+                deliver(Python.getInstance().getModule("bridge").callAttr("solve", json).toString(), lesson);
+            } catch (RuntimeException | LinkageError e) {
+                android.util.Log.e("Mason", "Local solver", e);
+                String cause = message("本地计算失败，", "Local calculation failed: ", "端末での計算に失敗しました：");
+                deliver("{\"error\":" + JSONObject.quote(cause + e.getMessage()) + "}", lesson);
+            }
+        });
+    }
+
+    private void deliver(String json, int lesson) {
         runOnUiThread(() -> {
-            busy.set(false);
+            if (lesson == 0) busy.set(false);
+            String fn = lesson == 0 ? "window.receive(" : "window.receiveLesson(" + lesson + ",";
             if (page != null) page.evaluateJavascript(
-                "window.receive(JSON.parse(" + JSONObject.quote(json) + "))", null);
+                fn + "JSON.parse(" + JSONObject.quote(json) + "))", null);
         });
     }
 

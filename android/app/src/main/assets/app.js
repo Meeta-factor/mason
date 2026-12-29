@@ -550,6 +550,7 @@ function updateWelcome(){
   $('welcomeTitle').textContent=tr(fresh?'欢迎使用':'欢迎回来');
   $('resumeTitle').textContent=tr(!$('results').hidden?'返回求解结果':fresh?'开始使用':'继续编辑');
   $('resumeName').textContent=$('caseName').textContent||tr('空白模型');
+  learning.refresh(fresh);
   $('skipWelcome').checked=Mason.skipWelcome?.()||false;
 }
 function importError(text){
@@ -583,10 +584,11 @@ function hideWelcome(){
 window.backFromWelcome=()=>{
   if(home.hidden) return;
   const open=document.querySelector('dialog[open]');
-  if(open) open.close();
+  if(open===$('lesson')) window.exitLesson();
+  else if(open) open.close();
   else if(homeFromEditor) hideWelcome();
 };
-for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog']){
+for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog','lesson','handbook']){
   const panel=$(id);
   new MutationObserver(()=>{
     if(!home.hidden){
@@ -605,7 +607,11 @@ $('homeLang').onclick=()=>languagePanel.showModal();
 $('homeDemo').onclick=()=>library.choose('parallel');
 $('homeModels').onclick=()=>$('example').click();
 $('homeNew').onclick=()=>library.choose('');
-$('homeResume').onclick=hideWelcome;
+const learning=installLearning();
+$('homeResume').onclick=()=>{
+  if(learning.firstRun()) learning.start(true);
+  else hideWelcome();
+};
 $('skipWelcome').onchange=e=>Mason.setSkipWelcome(e.target.checked);
 $('homeImport').onclick=()=>{
   $('homeError').hidden=true;
