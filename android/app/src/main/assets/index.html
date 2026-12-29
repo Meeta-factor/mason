@@ -25,9 +25,62 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <div class="homePage">
   <div class="homeTop">
    <div class="brand"><div class="appMark" id="homeMark"></div><div class="wordmark">Mason <b>Solver</b></div></div>
+   <button id="homeOverview">产品介绍</button>
    <button id="homeLang" aria-label="选择语言" aria-haspopup="dialog"></button>
    <button id="homeTheme" aria-label="切换主题" aria-haspopup="dialog"></button>
+   <button id="introSkip" hidden>跳过</button>
   </div>
+  <section id="productIntro" aria-label="产品介绍" hidden>
+   <div class="tourStage" aria-hidden="true">
+    <div class="tourSheet">
+     <div class="tourLines"><i></i><i></i><i></i></div>
+     <svg class="tourDiagram" viewBox="0 0 320 174">
+      <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+       <path d="M47 65H123"/>
+       <g class="tourGhost" opacity=".32">
+        <path d="M160 65H270"/><path stroke="var(--feedback)" d="M284 81C259 146 176 146 147 81"/>
+       </g>
+       <path class="tourPath" pathLength="100" d="M160 65H270"/>
+       <path class="tourFeedback" pathLength="100" d="M284 81C259 146 176 146 147 81"/>
+      </g>
+      <path fill="currentColor" d="M115 59 127 65 115 71Z M263 59 275 65 263 71Z"/>
+      <path class="tourArrow" d="M145 79 156 87 145 92Z"/>
+      <g stroke-width="1.4" stroke="var(--dot-border)" fill="var(--dot-fill)">
+       <circle cx="30" cy="65" r="16"/><circle cx="143" cy="65" r="16"/><circle cx="290" cy="65" r="16"/>
+      </g>
+      <g fill="var(--dot-text)" font-size="15" font-weight="650" text-anchor="middle">
+       <text x="30" y="70">R</text><text x="143" y="70">x</text><text x="290" y="70">C</text>
+      </g>
+      <g text-anchor="middle" fill="currentColor" font-size="20">
+       <text x="87" y="51" font-family="KaTeX_Main,serif">1</text>
+       <text x="217" y="51" font-family="KaTeX_Math,serif">G</text>
+       <text class="tourArrow" x="216" y="158" font-family="KaTeX_Math,serif">−H</text>
+      </g>
+      <g class="tourTouch"><circle cx="290" cy="65" r="28" stroke="currentColor" fill="currentColor" fill-opacity=".09"/>
+       <circle cx="290" cy="65" r="8" fill="white" stroke="#38acac" stroke-width="2"/></g>
+     </svg>
+     <div class="tourCaption">Fig. 1</div>
+     <div id="tourMath"></div>
+     <div class="tourLines"><i></i><i></i></div>
+    </div>
+    <div class="tourFormats"><span>SVG</span><span>PDF</span><span>PNG</span></div>
+   </div>
+   <div class="tourInfo">
+    <div class="tourDots">
+     <button aria-label="在手机上画信号流图"></button><button aria-label="从图中求出传递函数"></button><button aria-label="把图和公式写进论文"></button>
+    </div>
+    <div aria-live="polite" aria-atomic="true" class="tourCopy">
+     <div><h1>在手机上画信号流图</h1><p>轻点画布添加节点，拖动连线并填写增益。节点自动编号，同一对节点之间也能画多条支路。</p></div>
+     <div hidden><h1>从图中求出传递函数</h1><p>用 Mason 公式离线求解，查看前向通路和回路。还可以用 Shannon–Happ 复核，或求多输入多输出系统的传递矩阵。</p></div>
+     <div hidden><h1>把图和公式写进论文</h1><p>按版面调整图宽和标注，导出 SVG、PDF 或高清 PNG。复制 LaTeX 公式，直接用于论文排版。</p></div>
+    </div>
+    <div class="tourActions">
+     <button id="introNext" class="learnPrimary">下一页</button>
+     <button id="introPractice" class="learnPrimary" hidden>开始练习</button>
+     <button id="introOpen">直接使用</button>
+    </div>
+   </div>
+  </section>
   <div class="homeBody">
    <button id="homeDemo" aria-label="打开平行支路示例">
     <span class="demoHead"><span>平行支路与负反馈</span><span class="demoOpen">打开示例 <svg width="15" height="15" viewBox="0 0 20 20"><path d="M5 15 15 5M6 5h9v9"/></svg></span></span>

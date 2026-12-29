@@ -780,3 +780,86 @@ dialog#lesson:not(#viewer),dialog#handbook:not(#viewer) {width:min(100%,720px);m
  .homeLearn button {min-height:34px;padding:3px}
  .homeSkip {min-height:33px}
 }
+
+/* First launch: follow one feedback graph from the canvas to a manuscript. */
+#homeOverview,#introSkip {font-size:13px;padding-inline:8px}
+#introSkip {color:var(--muted);margin-right:-7px;min-width:48px}
+@media(max-width:370px){
+ .homeTop .brand {gap:6px}
+ .homeTop .wordmark {font-size:16px}
+ #homeOverview {font-size:12px;padding-inline:4px}
+ #homeLang,#homeTheme {width:37px}
+}
+#productIntro {flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;
+ padding:8px 0 4px;touch-action:pan-y pinch-zoom}
+.tourStage {position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+ flex:1;min-height:236px;max-height:480px;border-radius:30px;background-color:#121d37;
+ background-image:radial-gradient(#d2ecff24 .8px,transparent 1px),
+ radial-gradient(ellipse at 90% 30%,#227a8d52,transparent 67%),
+ radial-gradient(ellipse at 0 90%,#574ad768,transparent 65%);
+ background-size:18px 18px,100% 100%,100% 100%;box-shadow:inset 0 0 0 1px #cce1ff26;
+ color:#83f4df;--feedback:#ffb180;--dot-text:#162441;--dot-border:#b1bffa;--dot-fill:#f6faff}
+.tourSheet {width:94%;text-align:center;animation:wordIn .35s ease-out}
+.tourDiagram {width:100%;max-height:24vh;display:block;overflow:visible}
+.tourFeedback {stroke:var(--feedback)}
+.tourArrow {fill:var(--feedback)}
+.tourLines,.tourCaption,.tourFormats,[data-slide="0"] #tourMath,
+#productIntro:not([data-slide="0"]) .tourGhost,
+#productIntro:not([data-slide="0"]) .tourTouch {display:none}
+[data-slide="0"] .tourTouch {animation:tourDrag 3.8s infinite ease-in-out}
+[data-slide="0"] .tourPath {stroke-dasharray:100;animation:tourLine 3.8s infinite ease-in-out}
+[data-slide="0"] .tourFeedback {stroke-dasharray:100;animation:tourReturn 3.8s infinite ease-in-out}
+@keyframes tourDrag {0%,10% {transform:translateX(-147px);opacity:0}16%{opacity:1;transform:translateX(-147px)}
+ 46%,55%{opacity:1;transform:translateX(0)}65%,100%{opacity:0}}
+@keyframes tourLine {0%,16%{stroke-dashoffset:100}46%,100%{stroke-dashoffset:0}}
+@keyframes tourReturn {0%,46%{stroke-dashoffset:100}80%,100%{stroke-dashoffset:0}}
+[data-slide="1"] .tourSheet {color:#92fff0;--feedback:#ffe079}
+[data-slide="1"] #tourMath {margin:15px 6% 0;padding:16px 0 0;color:white;
+ border-top:1px solid #d9eaff36;font-size:18px;animation:wordIn .36s ease-out}
+#tourMath .katex-display {margin:0}
+[data-slide="2"] .tourSheet {color:#19223a;--dot-border:#19223a;--dot-fill:white;--feedback:#19223a;
+ background:white;border-radius:5px;padding:6% 6% 5%;width:68%;max-width:32vh;
+ box-shadow:0 16px 28px #05132961,6px 5px #cbd2e1;transform:rotate(-4deg);margin-bottom:30px}
+[data-slide="2"] .tourDiagram {margin:8% auto 0}
+[data-slide="2"] .tourLines {display:grid;gap:4px}
+.tourLines i {height:3px;background:#e0e4ed;border-radius:2px}
+.tourLines i:last-child {width:64%}
+[data-slide="2"] .tourCaption {display:block;font:italic 11px Georgia,serif;margin:1% auto 4%}
+[data-slide="2"] #tourMath {font-size:14px;margin-bottom:9%}
+[data-slide="2"] .tourFormats {position:absolute;display:flex;gap:7px;bottom:6%}
+.tourFormats span {font:600 12px/1.5 monospace;letter-spacing:1px;border-radius:8px;
+ padding:5px 10px;color:#e7f5ff;background:#202e51;border:1px solid #a7c9ff57}
+.tourInfo {padding-inline:3px}
+.tourDots {display:flex;gap:0}
+.tourDots button {display:grid;place-items:center;min-width:34px;min-height:42px;padding:0}
+.tourDots button::before {content:"";background:var(--muted);border-radius:6px;width:8px;height:7px;opacity:.42;transition:width .2s}
+.tourDots button[aria-current=true]::before {width:29px;background:var(--accent);opacity:1}
+.tourCopy {min-height:164px}
+.tourCopy div {animation:wordIn .28s ease-out}
+.tourCopy h1 {font-size:clamp(23px,6.8vw,30px);letter-spacing:-.9px;line-height:1.22;margin:5px 0 13px}
+.tourCopy p {color:var(--muted);line-height:1.7;margin:0 0 15px}
+.tourActions button {width:100%;min-height:48px;font-size:15px}
+.tourActions .learnPrimary {min-height:54px;border-radius:17px}
+#introOpen {font-size:14px;margin-top:4px}
+@media(max-height:740px){
+ #productIntro {gap:4px;padding-block:0}
+ .tourCopy {min-height:132px}
+ .tourCopy p {font-size:14px;line-height:1.5}
+ .tourCopy h1 {margin:0 0 8px;font-size:23px}
+ .tourActions .learnPrimary {min-height:46px}
+ [data-slide="2"] .tourSheet {max-width:26vh;padding:4%}
+ [data-slide="2"] #tourMath {font-size:11px}
+ [data-slide="2"] .tourFormats {bottom:3%}
+}
+@media(min-width:670px) and (orientation:landscape){
+ #productIntro {display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+ .tourStage {height:100%;max-height:470px}
+ .tourDiagram {max-height:40vh}
+ [data-slide="2"] .tourSheet {max-width:min(46vh,68%);padding:min(3vh,5%)}
+ .tourCopy {min-height:115px}
+ .tourDots button {min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+ #productIntro * {animation:none!important;transition:none!important}
+ .tourTouch {display:none}
+}

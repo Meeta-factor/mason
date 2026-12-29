@@ -551,6 +551,7 @@ function updateWelcome(){
   $('resumeTitle').textContent=tr(!$('results').hidden?'返回求解结果':fresh?'开始使用':'继续编辑');
   $('resumeName').textContent=$('caseName').textContent||tr('空白模型');
   learning.refresh(fresh);
+  if(!intro.hidden) refreshIntroLabels();
   $('skipWelcome').checked=Mason.skipWelcome?.()||false;
 }
 function importError(text){
@@ -559,7 +560,7 @@ function importError(text){
   $('homeError').hidden=false;
 }
 function syncHomeBack(){
-  Mason.homeBackEnabled?.(!home.hidden && (homeFromEditor||!!document.querySelector('dialog[open]')));
+  Mason.homeBackEnabled?.(!home.hidden && (homeFromEditor||!intro.hidden||!!document.querySelector('dialog[open]')));
 }
 function openWelcome(fromEditor){
   if(running||csvPending) return;
@@ -586,7 +587,10 @@ window.backFromWelcome=()=>{
   const open=document.querySelector('dialog[open]');
   if(open===$('lesson')) window.exitLesson();
   else if(open) open.close();
-  else if(homeFromEditor) hideWelcome();
+  else if(!intro.hidden) {
+    if(slide>0) showSlide(slide-1);
+    else closeIntro();
+  }else if(homeFromEditor) hideWelcome();
 };
 for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog','lesson','handbook']){
   const panel=$(id);
@@ -617,4 +621,76 @@ $('homeImport').onclick=()=>{
   $('homeError').hidden=true;
   $('importCsv').click();
 };
-if(Mason.showWelcome?.()) openWelcome(false);
+
+// The tour illustrates one model. It never loads that model into the editor.
+const intro=$('productIntro'), slides=[...intro.querySelectorAll('.tourCopy>div')];
+const dots=[...intro.querySelectorAll('.tourDots button')];
+let slide=0, replay=false, swipe=null;
+function refreshIntroLabels(){
+  $('introOpen').textContent=tr(replay?'返回首页':'直接使用');
+}
+function showSlide(index){
+  slide=Math.max(0,Math.min(index,slides.length-1));
+  intro.dataset.slide=slide;
+  slides.forEach((part,i)=>{
+    part.hidden=i!==slide;
+    dots[i].setAttribute('aria-current',String(i===slide));
+  });
+  const last=slide===slides.length-1;
+  $('introNext').hidden=last;
+  $('introPractice').hidden=!last;
+  $('introSkip').hidden=last||replay;
+  home.scrollTop=0;
+}
+function openIntro(manual){
+  replay=manual;
+  home.querySelector('.homeBody').hidden=true;
+  $('homeOverview').hidden=$('homeTheme').hidden=true;
+  intro.hidden=false;
+  if(!$('tourMath').firstChild)
+    katex.render('T = \\frac{G}{1 + GH}',$('tourMath'),{displayMode:true,throwOnError:false});
+  refreshIntroLabels();
+  showSlide(0);
+  syncHomeBack();
+}
+function closeIntro(){
+  swipe=null;
+  if(!replay) Mason.finishIntro?.();
+  intro.hidden=true;
+  $('introSkip').hidden=true;
+  home.querySelector('.homeBody').hidden=false;
+  $('homeOverview').hidden=$('homeTheme').hidden=false;
+  home.scrollTop=0;
+  updateWelcome();
+  syncHomeBack();
+  $(replay?'homeOverview':'homeResume').focus({preventScroll:true});
+}
+$('homeOverview').onclick=()=>openIntro(true);
+$('introSkip').onclick=closeIntro;
+$('introOpen').onclick=()=>{
+  closeIntro();
+  if(!replay) hideWelcome();
+};
+$('introPractice').onclick=()=>{
+  closeIntro();
+  learning.start(!replay);
+};
+dots.forEach((dot,i)=>dot.onclick=()=>showSlide(i));
+$('introNext').onclick=()=>showSlide(slide+1);
+intro.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.target.closest('button')) {swipe=null;return;}
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+  intro.setPointerCapture(e.pointerId);
+});
+intro.addEventListener('pointercancel',()=>{swipe=null;});
+intro.addEventListener('pointerup',e=>{
+  if(!swipe||swipe.id!==e.pointerId) return;
+  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+  swipe=null;
+  if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.5) showSlide(slide-Math.sign(dx));
+});
+if(Mason.showWelcome?.()){
+  openWelcome(false);
+  // 'saved' is the snapshot taken before the default example is autosaved.
+  if(!saved && Mason.introSeen?.()===false) openIntro(false);
+}

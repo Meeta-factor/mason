@@ -1,6 +1,16 @@
 'use strict';
 // Source strings are also the zh-CN fallback. Only translate UI strings, never model data.
 const messages = {
+  "产品介绍": ["App tour", "アプリ紹介"],
+  "下一页": ["Next", "次へ"],
+  "直接使用": ["Open workspace", "すぐに使う"],
+  "返回首页": ["Back to home", "ホームへ戻る"],
+  "在手机上画信号流图": ["Draw a signal flow graph", "信号流れ図を描く"],
+  "轻点画布添加节点，拖动连线并填写增益。节点自动编号，同一对节点之间也能画多条支路。": ["Tap to add nodes, drag to connect them and enter gains. Nodes are numbered for you, and parallel branches stay separately editable.", "タップでノードを追加し、ドラッグでつないでゲインを入力。ノードは自動で採番され、並列の枝も個別に編集できます。"],
+  "从图中求出传递函数": ["Solve for the transfer function", "伝達関数を求める"],
+  "用 Mason 公式离线求解，查看前向通路和回路。还可以用 Shannon–Happ 复核，或求多输入多输出系统的传递矩阵。": ["Solve offline with Mason’s rule and inspect paths and loops. Check the result with Shannon–Happ or compute a MIMO transfer matrix.", "オフラインでメイソンの公式を使い、前向き経路とループを確認。Shannon–Happ 法による検算や多入出力系の伝達行列にも対応します。"],
+  "把图和公式写进论文": ["From graph to paper", "図と数式を論文に"],
+  "按版面调整图宽和标注，导出 SVG、PDF 或高清 PNG。复制 LaTeX 公式，直接用于论文排版。": ["Set the figure width and adjust labels. Export SVG, PDF or high-resolution PNG, then copy the equation as LaTeX.", "図の幅やラベル位置を調整し、SVG・PDF・高解像度 PNG で出力。数式は LaTeX としてコピーできます。"],
   "快速入门": ["Quick start", "クイック入門"],
   "使用手册": ["User guide", "使い方"],
   "快速入门 · 7 步，可跳过": ["7-step tutorial · Skippable", "全 7 ステップ・スキップ可"],

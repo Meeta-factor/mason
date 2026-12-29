@@ -525,6 +525,12 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public boolean introSeen() {
+            return draft.getBoolean("introSeen", false);
+        }
+        @JavascriptInterface public void finishIntro() {
+            draft.edit().putBoolean("introSeen", true).apply();
+        }
         @JavascriptInterface public String tutorialStatus() {
             return draft.getString("tutorial", "");
         }

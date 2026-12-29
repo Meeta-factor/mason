@@ -2,6 +2,12 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 首次使用与产品介绍（0.16.0）
+
+新安装的用户会在启动动画后看到三页产品介绍，依次展示信号流图绘制、离线求解和论文插图导出。可左右滑动、点进度指示或点「下一页」。点「跳过」回到欢迎页，点「直接使用」进入编辑器，最后一页也可以点「开始练习」进入七步教程。介绍页的地球图标可切换语言。
+
+已有草稿的用户升级后不会自动看到介绍，仍按原来的启动偏好打开。点欢迎页顶部的「产品介绍」可随时重看。若启动时直接进入编辑器，先点左上角 M 标志回到欢迎页。重看时不会载入示例或更改现有模型。
+
 ## 快速入门与使用手册（0.15.0）
 
 首次安装且没有草稿时，点「开始使用」进入七步练习。可以随时跳过或重新练习。已有草稿的用户点「继续编辑」直接回到模型。要主动练习，点左上角 M 回到欢迎页，选择「快速入门」。
@@ -210,6 +216,7 @@ python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/library_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/welcome_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/intro_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/tutorial_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/launch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
