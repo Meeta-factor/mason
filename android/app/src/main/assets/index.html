@@ -5,16 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; font-src data:">
 <title>Mason Solver</title>
+<script>
+document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
+</script>
 <!-- katex-css -->
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true">
- <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="#147562" stroke-width="2.5"/>
+ <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="var(--green)" stroke-width="2.5"/>
  <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
 </svg>Mason Solver</div>
+<button id="theme" aria-label="切换主题" aria-haspopup="dialog" aria-controls="themePanel">
+ <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>
+ </svg>
+</button>
 <button id="updates" aria-haspopup="dialog">检查更新</button>
 <button class="samples" id="example">算例库 ˅</button></header>
+<dialog id="themePanel" aria-labelledby="themeTitle">
+ <div class="row"><h2 id="themeTitle">外观主题</h2><button id="closeTheme" aria-label="关闭主题设置">×</button></div>
+ <label><input type="radio" name="theme" value="system">跟随系统</label>
+ <label><input type="radio" name="theme" value="light">浅色</label>
+ <label><input type="radio" name="theme" value="dark">深色</label>
+</dialog>
 <dialog id="catalog" aria-labelledby="catalogTitle">
  <div class="row"><h2 id="catalogTitle">算例库 <small id="caseCount"></small></h2><button id="closeCases" aria-label="关闭算例库" autofocus>×</button></div>
  <input type="search" id="searchCases" aria-label="搜索算例" placeholder="搜索文件名、节点或增益" autocapitalize="off" autocomplete="off">
@@ -50,7 +64,7 @@
  <div id="rows"></div>
  <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
  <details><summary>怎么输入模型？</summary>
- 每行填一条有向支路。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。相同起终点的支路请先合并。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
+ 每行填一条有向支路。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>

@@ -1,6 +1,24 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let answer, running=false, csvPending=false, csvData=null, csvName='';
+const themePanel=$('themePanel');
+window.syncTheme=()=>{
+  document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
+  const mode=Mason.theme();
+  for(const option of themePanel.querySelectorAll('input')){
+    option.checked=option.value===mode;
+    if(option.checked) $('theme').setAttribute('aria-label','切换主题，当前'+option.parentElement.textContent);
+  }
+};
+$('theme').onclick=()=>themePanel.showModal();
+$('closeTheme').onclick=()=>themePanel.close();
+themePanel.onchange=event=>{
+  Mason.setTheme(event.target.value);
+  window.syncTheme();
+  themePanel.close();
+};
+window.syncTheme();
+
 function make(tag,parent,text) {
   const node=document.createElement(tag);
   if(text!==undefined) node.textContent=text;
@@ -92,7 +110,7 @@ function draw(data) {
     const m=svg(defs,'marker',{id:'tip'+i,markerWidth:i===2?5:7,markerHeight:i===2?5:7,viewBox:"0 0 7 7",refX:6,refY:3.5,orient:'auto'});
     svg(m,'path',{d:'M0 0L7 3.5L0 7Z',fill:c});
   });
-  const text=(a,b,t,fill,size=13)=>svg(g,'text',{x:a,y:b,fill,'font-size':size,'text-anchor':'middle','font-family':'monospace','font-weight':600,stroke:'#103c3a','stroke-width':5,'paint-order':'stroke'},t);
+  const text=(a,b,t,fill,size=13)=>svg(g,'text',{x:a,y:b,fill,'font-size':size,'text-anchor':'middle','font-family':'monospace','font-weight':600,stroke:'var(--plot)','stroke-width':5,'paint-order':'stroke'},t);
   if(nodes.length&&(first.length>1||last.length>1)){
     g.setAttribute('viewBox',drawPorts(g,first,last,nodes,edges,colors,text,metrics).join(' '));
     highlightEdge(selectedEdge);

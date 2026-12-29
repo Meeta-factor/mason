@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
@@ -39,6 +40,7 @@ public final class MainActivity extends Activity {
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
     private boolean checking;
     private UpdateClient.Release pending;
+    private FrameLayout root;
     private WebView page;
     private SharedPreferences draft;
 
@@ -58,12 +60,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         draft = getSharedPreferences("draft", MODE_PRIVATE);
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(245, 247, 250));
-        getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        getWindow().setStatusBarColor(Color.rgb(245, 247, 250));
-        getWindow().setNavigationBarColor(Color.WHITE);
+        root = new FrameLayout(this);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -78,6 +75,7 @@ public final class MainActivity extends Activity {
         page = new WebView(this);
         root.addView(page);
         setContentView(root);
+        applyTheme();
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
@@ -96,6 +94,49 @@ public final class MainActivity extends Activity {
             .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+
+    private boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private boolean darkTheme() {
+        String mode = draft.getString("theme", "system");
+        return "dark".equals(mode) || ("system".equals(mode) && systemDark());
+    }
+
+    private int legacyBarFlags() {
+        int flags = darkTheme() ? 0 :
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (expanded) flags |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
+        return flags;
+    }
+
+    private void applyTheme() {
+        if (page == null) return;
+        boolean dark = darkTheme();
+        int paper = dark ? Color.rgb(14, 24, 28) : Color.rgb(245, 247, 250);
+        root.setBackgroundColor(paper);
+        page.setBackgroundColor(paper);
+        getWindow().setStatusBarColor(paper);
+        getWindow().setNavigationBarColor(dark ? Color.rgb(24, 38, 43) : Color.WHITE);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : light, light);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(legacyBarFlags());
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (page == null) return;
+        applyTheme();
+        page.evaluateJavascript("window.syncTheme && window.syncTheme()", null);
     }
 
     // All UI and pending-release state is confined to the main thread.
@@ -186,10 +227,7 @@ public final class MainActivity extends Activity {
                 bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_BARS_BY_TOUCH);
             }
         } else {
-            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            if (open) flags |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
-            getWindow().getDecorView().setSystemUiVisibility(flags);
+            getWindow().getDecorView().setSystemUiVisibility(legacyBarFlags());
         }
     }
 
@@ -253,6 +291,14 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public String theme() { return draft.getString("theme", "system"); }
+        @JavascriptInterface public boolean isDark() { return darkTheme(); }
+        @JavascriptInterface public void setTheme(String mode) {
+            if (!"system".equals(mode) && !"light".equals(mode) && !"dark".equals(mode)) return;
+            draft.edit().putString("theme", mode).apply();
+            runOnUiThread(MainActivity.this::applyTheme);
+        }
+
         @JavascriptInterface public void chooseCsv() {
             runOnUiThread(() -> MainActivity.this.chooseCsv());
         }

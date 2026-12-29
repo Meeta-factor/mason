@@ -28,6 +28,9 @@ def check(page, apk):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate("""cases=>window.Mason={
         examples:()=>JSON.stringify(cases), version:()=>'test', autoUpdate:()=>false,
+        theme:()=>window.preference||'system',
+        setTheme:mode=>window.preference=mode,
+        isDark:()=>Mason.theme()==='system'?!!window.night:Mason.theme()==='dark',
         restore:()=>'', save:data=>window.saved=data, expandDiagram:on=>window.full=on,
         chooseCsv:()=>window.csvRequested=true, solve:data=>window.solved=data
     }""", catalog)
@@ -48,6 +51,29 @@ def check(page, apk):
     def pick(key):
         page.click('#example')
         page.click(f'[data-example="{key}"]')
+
+    def theme(mode):
+        page.tap('#theme')
+        page.tap(f'#themePanel input[value="{mode}"]')
+        assert not page.is_visible('#themePanel')
+        assert page.evaluate('Mason.theme()') == mode
+
+    def palette():
+        return page.evaluate("""()=>['body', '#rows input', '#catalog', '.formula', 'footer'].map(
+            selector=>getComputedStyle(document.querySelector(selector)).backgroundColor)""")
+
+    light = palette()
+    assert page.evaluate('Mason.theme()') == 'system'
+    theme('dark')
+    dark = palette()
+    assert all(a != b for a, b in zip(light, dark))
+    theme('light')
+    page.evaluate('()=>{window.night=true; window.syncTheme()}')
+    assert palette() == light
+    theme('system')
+    assert palette() == dark
+    page.evaluate('()=>{window.night=false; window.syncTheme()}')
+    assert palette() == light
 
     count = 0
     for key, case in catalog.items():
@@ -157,7 +183,16 @@ def check(page, apk):
 
     # The editable row, formula and arrow all refer to the same physical branch.
     pick('parallel')
+    page.locator('.gainBox[data-edge="1"]').tap()
+    selected(1)
+    before = page.evaluate('window.saved')
+    theme('dark')
+    selected(1)
+    assert page.evaluate('window.saved') == before
     page.click('#expand')
+    selected(1)
+    page.locator('.gainBox[data-edge="1"]').tap()
+    selected(-1)
     for i in (0, 1, 2):
         tap_path(i)
         selected(i)

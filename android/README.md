@@ -6,6 +6,10 @@
 
 在支路表点「导入 CSV」，通过 Android 系统文件选择器从本地 Downloads 或其他文档提供程序选取 CSV。支持 UTF-8（含 BOM）、GB18030、带 BOM 的 UTF-16。表头 `start,end,gain` 与桌面版相同，也接受 `from,to,weight`、`u,v,G` 或 `起点,终点,增益`；可调整列顺序。确认输入和输出节点及其顺序，然后「载入模型」；反馈图中某些输出并非零出度节点，需手工填写。导入失败或取消不会替换当前草稿；成功载入可撤销一次。文件最大 256 KiB、最多 32 条支路，不申请存储权限，不上传文件。
 
+## 外观主题
+
+点击顶栏的半圆图标，选择「跟随系统」「浅色」或「深色」。首次使用默认跟随系统。应用会在本机记住选择，切换时保留当前草稿、求解结果和支路高亮。
+
 ## 下标输入与显示
 
 0.7.0 预览版支持在端口、节点和增益中输入单层下标。点输入框后，点底部「下标」插入 `_`，再输入数字或字母。例如 `G_12`、`x_in`、`H_{1b}`。图上的节点和增益、选中支路的两端、通道标题、前向通路和回路都会显示下标。
@@ -92,7 +96,7 @@ cd android
 # .\gradlew.bat :app:assembleDebug
 ```
 
-在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Parallel Preview（包名 `io.github.meetafactor.mason.preview.parallel`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
+在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Theme Preview（包名 `io.github.meetafactor.mason.preview.parallel.theme`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
 
 默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
 
