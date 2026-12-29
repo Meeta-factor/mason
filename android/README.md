@@ -10,6 +10,24 @@
 
 点击顶栏的半圆图标，选择「跟随系统」「浅色」或「深色」。首次使用默认跟随系统。应用会在本机记住选择，切换时保留当前草稿、求解结果和支路高亮。
 
+在「外观主题」里点「自定义配色」，分别调整界面主色、信号流图背景、正向支路、返回支路和高亮颜色。可以点选色块、拖动 RGB 滑块或输入六位十六进制颜色值。点「保存配色」后，浅色和深色模式共用已修改的颜色。点「恢复默认」再保存可清除自定义颜色。
+
+### 导入 YAML 样式文件
+
+示例文件可直接下载 [深海蓝](themes/Mason-Ocean.yaml) 和 [浅色图纸](themes/Mason-Paper.yaml)。
+
+点「导入 YAML 样式文件」选择本地 `.yaml` 或 `.yml` 文件，预览后点「保存配色」。关闭预览会放弃修改。使用 UTF-8 编码，文件最大 16 KiB。下面的 `colors` 至少保留一个字段。未填写的颜色会恢复为当前模式的默认值。含 `#` 的颜色值需要引号。
+
+```yaml
+version: 1
+colors:
+  accent: "#3562D5"       # 界面主色
+  background: "#101D39"   # 信号流图背景
+  forward: "#70D9FF"      # 正向支路
+  reverse: "#FF9E86"      # 返回支路
+  highlight: "#FFE16F"    # 高亮
+```
+
 ## 下标输入与显示
 
 0.7.0 预览版支持在端口、节点和增益中输入单层下标。点输入框后，点底部「下标」插入 `_`，再输入数字或字母。例如 `G_12`、`x_in`、`H_{1b}`。图上的节点和增益、选中支路的两端、通道标题、前向通路和回路都会显示下标。
@@ -109,7 +127,7 @@ Java Activity 承载随包分发的 HTML、CSS 和 JavaScript，WebView 负责�
 在仓库根目录运行以下命令验证移动端计算接口。
 
 ```bash
-python3.12 -m pip install sympy==1.14.0 mpmath==1.3.0 networkx==3.7
+python3.12 -m pip install sympy==1.14.0 mpmath==1.3.0 networkx==3.7 PyYAML==6.0.3
 python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 ```
 

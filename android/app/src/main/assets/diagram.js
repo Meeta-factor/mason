@@ -132,7 +132,7 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
     }
     const color=colors[+back];
     const path=branch(g,index,p.name,q.name,label,d,color,back);
-    labels.push({path,color,label,via,bow,index,diagonal:y!==v});
+    labels.push({path,back,label,via,bow,index,diagonal:y!==v});
   }
   // Score labels against sampled arrow geometry, including crossings.
   const lines=labels.map(({path})=>{
@@ -140,7 +140,7 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
     return Array.from({length:count+1},(_,i)=>path.getPointAtLength(i*length/count));
   });
   // Place gain labels away from ports, other labels and the centre of crossed diagonals.
-  for(const {path,color,label,via,bow,diagonal,index} of labels){
+  for(const {path,back,label,via,bow,diagonal,index} of labels){
     const m=metrics.get(label),w=m.w/2+2,h=m.h/2+1;
     const length=path.getTotalLength();
     const fractions=diagonal&&!bow&&via===undefined?[.25,.75,.36,.64,.5]:[.5,.4,.6,.25,.75];
@@ -157,7 +157,7 @@ function drawPorts(g,first,last,nodes,edges,colors,text,metrics){
       }
     }
     occupied.push(best);
-    putGain(g,metrics,index,label,best.x,best.y,color);
+    putGain(g,metrics,index,label,best.x,best.y,back);
   }
   for(const {name,x,y,r,port} of points.values()){
     svg(g,'circle',{cx:x,cy:y,r,fill:port?'#e0fff3':'#144e47',stroke:'#b1f4df','stroke-width':1.6,'data-node':name});
@@ -373,11 +373,11 @@ function measureGains(edges){
   probe.remove();
   return metrics;
 }
-function putGain(g,metrics,index,raw,cx,cy,color){
+function putGain(g,metrics,index,raw,cx,cy,back){
   const {w,h,el}=metrics.get(raw);
   const box=svg(g,'foreignObject',{x:cx-w/2,y:cy-h/2,width:w,height:h,
     class:'gainBox','data-edge':index,'aria-hidden':'true'});
-  box.style.color=color;
+  box.style.color=back?'var(--reverse-text)':'var(--forward-text)';
   box.appendChild(el.cloneNode(true));
 }
 function branch(g,index,from,to,label,d,color,back){

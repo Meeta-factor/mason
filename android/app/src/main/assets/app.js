@@ -4,6 +4,7 @@ let answer, running=false, csvPending=false, csvData=null, csvName='';
 const themePanel=$('themePanel');
 window.syncTheme=()=>{
   document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
+  refreshColors();
   const mode=Mason.theme();
   for(const option of themePanel.querySelectorAll('input')){
     option.checked=option.value===mode;
@@ -104,9 +105,9 @@ function draw(data) {
   $('count').textContent=nodes.length+' 节点 · '+edges.length+' 支路';
   const metrics=measureGains(edges);
   const sizes=[...metrics.values()];
-  const colors=['#91efce','#ffc16b'];
+  const colors=['var(--forward)','var(--reverse)'];
   const defs=svg(g,'defs',{});
-  [...colors,"#fff17d"].forEach((c,i)=>{
+  [...colors,'var(--highlight)'].forEach((c,i)=>{
     const m=svg(defs,'marker',{id:'tip'+i,markerWidth:i===2?5:7,markerHeight:i===2?5:7,viewBox:"0 0 7 7",refX:6,refY:3.5,orient:'auto'});
     svg(m,'path',{d:'M0 0L7 3.5L0 7Z',fill:c});
   });
@@ -159,7 +160,7 @@ function draw(data) {
       ty=y+dir*(h+offset);
     }
     branch(g,index,a,b,label,d,c,back);
-    labels.push([index,label,(l+r)/2,ty,c]);
+    labels.push([index,label,(l+r)/2,ty,back]);
   }
   labels.forEach(label=>putGain(g,metrics,...label));
   for(const n of nodes){

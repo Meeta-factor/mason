@@ -28,6 +28,35 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <label><input type="radio" name="theme" value="system">跟随系统</label>
  <label><input type="radio" name="theme" value="light">浅色</label>
  <label><input type="radio" name="theme" value="dark">深色</label>
+ <button id="importTheme">导入 YAML 样式文件</button>
+ <p id="themeError" role="alert" hidden></p>
+ <button id="customize" aria-haspopup="dialog">自定义配色 <span id="swatches" aria-hidden="true"></span> ›</button>
+</dialog>
+<dialog id="palette" aria-labelledby="paletteTitle">
+ <div class="row"><h2 id="paletteTitle">自定义配色</h2><button id="cancelColors" aria-label="取消配色">×</button></div>
+ <p id="importName" hidden></p>
+ <div id="colorPreview" aria-label="支路颜色预览">
+  <div style="color:var(--forward)">正向</div>
+  <div style="color:var(--reverse)">返回</div>
+  <div style="color:var(--highlight)">高亮</div>
+ </div>
+ <div id="colorTargets" role="group" aria-label="选择要调整的颜色">
+  <button data-key="accent">主色</button><button data-key="plot">图背景</button>
+  <button data-key="forward">正向</button><button data-key="reverse">返回</button>
+  <button data-key="highlight">高亮</button>
+ </div>
+ <div class="row colorValue">
+  <label for="hexColor" id="colorName"></label>
+  <input id="hexColor" maxlength="7" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="#RRGGBB">
+ </div>
+ <div id="presets" role="group" aria-label="常用颜色"></div>
+ <div id="channels">
+  <label>R<input type="range" min="0" max="255" aria-label="红色"><output></output></label>
+  <label>G<input type="range" min="0" max="255" aria-label="绿色"><output></output></label>
+  <label>B<input type="range" min="0" max="255" aria-label="蓝色"><output></output></label>
+ </div>
+ <p id="colorMessage" role="status"></p>
+ <div class="row"><button id="resetColors">恢复默认</button><button id="saveColors">保存配色</button></div>
 </dialog>
 <dialog id="catalog" aria-labelledby="catalogTitle">
  <div class="row"><h2 id="catalogTitle">算例库 <small id="caseCount"></small></h2><button id="closeCases" aria-label="关闭算例库" autofocus>×</button></div>
@@ -98,5 +127,6 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 </dialog>
 <!-- katex-js -->
 <script src="diagram.js"></script>
+<script src="colors.js"></script>
 <script src="app.js"></script>
 </body></html>

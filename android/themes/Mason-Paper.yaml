@@ -1,0 +1,8 @@
+# Mason Solver · 浅色图纸
+version: 1
+colors:
+  accent: "#5B43B9"       # 界面主色
+  background: "#F7F7FD"   # 信号流图背景
+  forward: "#2757B7"      # 正向支路
+  reverse: "#AF451A"      # 返回支路
+  highlight: "#A12074"    # 选中支路及节点

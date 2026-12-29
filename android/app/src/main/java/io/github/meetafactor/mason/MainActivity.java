@@ -33,8 +33,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class MainActivity extends Activity {
     private static final int OPEN_CSV = 72;
+    private static final int OPEN_THEME = 73;
+    private static final int THEME_LIMIT = 16 * 1024;
     private static final int CSV_LIMIT = 256 * 1024;
-    private boolean csvPicking;
+    private boolean picking;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private final AtomicBoolean busy = new AtomicBoolean();
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
@@ -92,6 +94,7 @@ public final class MainActivity extends Activity {
             .replace("<!-- katex-js -->", "<script>" + asset("katex.js") + "</script>")
             .replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + asset("style.css") + "</style>")
             .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
+            .replace("<script src=\"colors.js\"></script>", "<script>" + asset("colors.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -231,25 +234,28 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void chooseCsv() {
-        if (csvPicking || busy.get()) return;
+    private void chooseDocument(int request) {
+        if (picking || busy.get()) {
+            documentResult(request, "error", "请等待当前操作完成", "");
+            return;
+        }
         try {
-            // Some file providers label CSV as text/plain or octet-stream.
+            // Some file providers label CSV or YAML as text/plain or octet-stream.
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            csvPicking = true;
-            startActivityForResult(intent, OPEN_CSV);
+            picking = true;
+            startActivityForResult(intent, request);
         } catch (ActivityNotFoundException | SecurityException ex) {
-            csvPicking = false;
-            csvResult("error", "无法打开系统文件选择器", "");
+            picking = false;
+            documentResult(request, "error", "无法打开系统文件选择器", "");
         }
     }
 
-    private void csvResult(String state, String payload, String filename) {
+    private void documentResult(int request, String state, String payload, String filename) {
         runOnUiThread(() -> {
-            csvPicking = false;
-            if (page != null) page.evaluateJavascript("window.csvResult(" +
+            String callback = request == OPEN_THEME ? "window.themeResult" : "window.csvResult";
+            if (page != null) page.evaluateJavascript(callback + "(" +
                     JSONObject.quote(state) + "," + JSONObject.quote(payload) + "," +
                     JSONObject.quote(filename) + ")", null);
         });
@@ -257,15 +263,19 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != OPEN_CSV) return;
+        if (request != OPEN_CSV && request != OPEN_THEME) return;
+        boolean theme = request == OPEN_THEME;
+        int limit = theme ? THEME_LIMIT : CSV_LIMIT;
+        String kind = theme ? "YAML" : "CSV";
         if (result != RESULT_OK || data == null || data.getData() == null) {
-            csvResult("cancel", "", "");
+            picking = false;
+            documentResult(request, "cancel", "", "");
             return;
         }
         Uri uri = data.getData();
         WORKER.execute(() -> {
             try {
-                String name = "本地 CSV";
+                String name = "本地 " + kind;
                 try (Cursor c = getContentResolver().query(uri,
                         new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                     if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
@@ -276,21 +286,30 @@ public final class MainActivity extends Activity {
                     byte[] buffer = new byte[8192];
                     int n;
                     while ((n = in.read(buffer)) != -1) {
-                        if (out.size() + n > CSV_LIMIT) throw new IOException("CSV 超过 256 KiB");
+                        if (out.size() + n > limit) throw new IOException(kind + " 超过 " + limit / 1024 + " KiB");
                         out.write(buffer, 0, n);
                     }
                     if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
-                    String parsed = Python.getInstance().getModule("bridge").callAttr("import_csv",
+                    String parsed = Python.getInstance().getModule(theme ? "theme" : "bridge").callAttr(
+                            theme ? "import_theme" : "import_csv",
                             Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).toString();
-                    csvResult("parsed", parsed, name);
+                    documentResult(request, "parsed", parsed, name);
                 }
             } catch (IOException | RuntimeException | LinkageError ex) {
-                csvResult("error", "读取 CSV 失败：" + ex.getMessage(), "");
+                documentResult(request, "error", "读取 " + kind + " 失败：" + ex.getMessage(), "");
+            } finally {
+                runOnUiThread(() -> picking = false);
             }
         });
     }
 
     private final class Local {
+        @JavascriptInterface public String colors() {
+            return draft.getString("colors", "{}");
+        }
+        @JavascriptInterface public void setColors(String json) {
+            if (json != null && json.length() <= 256) draft.edit().putString("colors", json).apply();
+        }
         @JavascriptInterface public String theme() { return draft.getString("theme", "system"); }
         @JavascriptInterface public boolean isDark() { return darkTheme(); }
         @JavascriptInterface public void setTheme(String mode) {
@@ -300,7 +319,10 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void chooseCsv() {
-            runOnUiThread(() -> MainActivity.this.chooseCsv());
+            runOnUiThread(() -> chooseDocument(OPEN_CSV));
+        }
+        @JavascriptInterface public void chooseTheme() {
+            runOnUiThread(() -> chooseDocument(OPEN_THEME));
         }
         @JavascriptInterface public void expandDiagram(boolean open) {
             runOnUiThread(() -> MainActivity.this.expandDiagram(open));

@@ -14,7 +14,7 @@ def assets(apk):
             return archive.read('assets/' + name).decode('utf-8')
 
         html = read('index.html')
-        for name in ('diagram.js', 'app.js'):
+        for name in ('diagram.js', 'colors.js', 'app.js'):
             html = html.replace(f'<script src="{name}"></script>', '<script>' + read(name) + '</script>')
         html = html.replace('<link rel="stylesheet" href="style.css">', '<style>' + read('style.css') + '</style>')
         html = html.replace('<!-- katex-css -->', '<style>' + read('katex.css') + '</style>')
@@ -28,10 +28,12 @@ def check(page, apk):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.evaluate("""cases=>window.Mason={
         examples:()=>JSON.stringify(cases), version:()=>'test', autoUpdate:()=>false,
+        colors:()=>window.colorsSaved||'{}', setColors:value=>window.colorsSaved=value,
         theme:()=>window.preference||'system',
         setTheme:mode=>window.preference=mode,
         isDark:()=>Mason.theme()==='system'?!!window.night:Mason.theme()==='dark',
         restore:()=>'', save:data=>window.saved=data, expandDiagram:on=>window.full=on,
+        chooseTheme:()=>window.themeRequested=true,
         chooseCsv:()=>window.csvRequested=true, solve:data=>window.solved=data
     }""", catalog)
     page.set_content(html)
@@ -74,6 +76,39 @@ def check(page, apk):
     assert palette() == dark
     page.evaluate('()=>{window.night=false; window.syncTheme()}')
     assert palette() == light
+
+    page.tap('#theme')
+    page.tap('#importTheme')
+    assert page.evaluate('window.themeRequested')
+    page.evaluate("themeResult('cancel','','')")
+    assert page.evaluate('Mason.colors()') == '{}'
+    page.tap('#importTheme')
+    page.evaluate("""themeResult('parsed',JSON.stringify({error:'格式错误'}),'bad.yaml')""")
+    assert page.is_visible('#themeError')
+    page.tap('#importTheme')
+    custom = dict(accent='#3562d5', plot='#101d39', forward='#70d9ff', reverse='#ff9e86', highlight='#ffe16f')
+    page.evaluate("colors=>themeResult('parsed',JSON.stringify({colors}),'Ocean.yml')", custom)
+    assert page.locator('#importName').inner_text() == 'Ocean.yml'
+    assert page.evaluate('Mason.colors()') == '{}'
+    page.tap('#saveColors')
+    assert json.loads(page.evaluate('Mason.colors()')) == custom
+    page.evaluate('window.syncTheme()')
+    assert page.locator('#plot').evaluate('e=>getComputedStyle(e).backgroundColor') == 'rgb(16, 29, 57)'
+    assert page.locator('#tip0 path').evaluate('e=>getComputedStyle(e).fill') == 'rgb(112, 217, 255)'
+    assert page.locator('.branch[data-tip="1"]').first.evaluate('e=>getComputedStyle(e).stroke') == 'rgb(255, 158, 134)'
+    page.tap('#theme')
+    page.tap('#customize')
+    page.tap('[data-key="forward"]')
+    page.fill('#hexColor', 'xyz')
+    assert page.is_disabled('#saveColors')
+    page.fill('#hexColor', '#123456')
+    page.tap('#cancelColors')
+    assert json.loads(page.evaluate('Mason.colors()')) == custom
+    page.tap('#theme')
+    page.tap('#customize')
+    page.tap('#resetColors')
+    page.tap('#saveColors')
+    assert page.evaluate('Mason.colors()') == '{}'
 
     count = 0
     for key, case in catalog.items():

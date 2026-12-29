@@ -1,0 +1,9 @@
+# Mason Solver · 深海蓝
+# 请保留颜色值两侧的引号。省略某项时使用当前主题的默认颜色。
+version: 1
+colors:
+  accent: "#3562D5"       # 界面主色
+  background: "#101D39"   # 信号流图背景
+  forward: "#70D9FF"      # 正向支路
+  reverse: "#FF9E86"      # 返回支路
+  highlight: "#FFE16F"    # 选中支路及节点
