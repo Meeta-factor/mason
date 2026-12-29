@@ -43,7 +43,7 @@ def normalize_entry(
         j = sources.index(source)
         return i, j, sink, source
 
-    raise TypeError("entry 必须是 (int, int) 或 (str, str)")
+    raise TypeError("'entry' must be a pair of integer indices or a pair of node names (sink, source).")
 
 def show_result_mason(info: Dict[str, Any]) -> None:
     """
@@ -265,14 +265,14 @@ def show_result(
         show_result_mimo(info, entry=entry)
     elif "Delta" in info and "loops" in info:
         if entry is not None:
-            raise ValueError("entry 参数只对 MIMO 结果有效")
+            raise ValueError("The 'entry' argument applies only to MIMO results.")
         show_result_mason(info)
     elif "characteristic_expression" in info and "closed_loops" in info:
         if entry is not None:
-            raise ValueError("entry 参数只对 MIMO 结果有效")
+            raise ValueError("The 'entry' argument applies only to MIMO results.")
         show_result_shannon(info)
     else:
-        raise ValueError("无法识别 info 的类型：既不像 Mason，也不像 Shannon-Happ，也不像 MIMO")
+        raise ValueError("Unrecognized result format. Expected Mason, Shannon-Happ or MIMO results.")
     
 def solve_and_show(solver: Any, expand_result: bool = False):
     """

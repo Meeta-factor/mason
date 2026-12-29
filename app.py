@@ -70,13 +70,13 @@ def parse_csv_edges(uploaded_file) -> list[tuple[str, str, str]]:
         u,v,gain
     """
     if uploaded_file is None:
-        raise ValueError("请先上传 CSV 文件")
+        raise ValueError("Upload a CSV file before clicking Solve.")
 
     content = uploaded_file.getvalue().decode("utf-8-sig")
     reader = csv.DictReader(io.StringIO(content))
 
     if reader.fieldnames is None:
-        raise ValueError("CSV 文件没有表头")
+        raise ValueError("The CSV file is missing its header row. Use 'start,end,gain' as the first row.")
 
     original_fieldnames = reader.fieldnames
     stripped_to_original = {
@@ -89,7 +89,7 @@ def parse_csv_edges(uploaded_file) -> list[tuple[str, str, str]]:
             if name in stripped_to_original:
                 return stripped_to_original[name]
 
-        raise ValueError(f"CSV 缺少列：{candidates}")
+        raise ValueError(f"Missing a required CSV column. Expected one of {candidates}.")
 
     start_col = pick_column(["start", "from", "u"])
     end_col = pick_column(["end", "to", "v"])
@@ -108,7 +108,7 @@ def parse_csv_edges(uploaded_file) -> list[tuple[str, str, str]]:
         edges.append((start, end, gain))
 
     if not edges:
-        raise ValueError("CSV 中没有有效边")
+        raise ValueError("No valid edges found. Provide a start node, an end node and a gain for each edge.")
 
     return edges
 
@@ -123,13 +123,13 @@ def parse_data(text: str) -> Dict[str, Any]:
     try:
         data = ast.literal_eval(text)
     except Exception as exc:
-        raise ValueError(f"输入格式解析失败：{exc}") from exc
+        raise ValueError(f"Could not parse the graph data. {exc}") from exc
 
     if not isinstance(data, dict):
-        raise ValueError("输入内容必须是 dict 格式")
+        raise ValueError("Enter the graph data as a Python dictionary.")
 
     if "edges" not in data:
-        raise ValueError("data 必须包含 edges")
+        raise ValueError("The graph data must include an 'edges' key.")
 
     return data
 
@@ -305,7 +305,7 @@ if solve_clicked:
                 sink = csv_sink.strip()
 
                 if not source or not sink:
-                    raise ValueError("CSV 模式下必须填写 source 和 sink")
+                    raise ValueError("Enter both a source node and a sink node for the uploaded CSV file.")
 
                 data: Dict[str, Any] = {
                     "edges": edges,
@@ -327,7 +327,7 @@ if solve_clicked:
                 ]
 
                 if not sources or not sinks:
-                    raise ValueError("CSV 模式下必须填写 sources 和 sinks")
+                    raise ValueError("Enter at least one source and one sink for the uploaded CSV file.")
 
                 data = {
                     "edges": edges,
@@ -336,14 +336,14 @@ if solve_clicked:
                 }
 
             else:
-                raise ValueError(f"未知系统类型：{mode}")
+                raise ValueError(f"Unknown system type '{mode}'.")
 
         else:
             data = parse_data(raw_data)
 
         if mode == "SISO Mason":
             if "source" not in data or "sink" not in data:
-                raise ValueError("SISO Mason 需要提供 source 和 sink")
+                raise ValueError("SISO Mason requires both 'source' and 'sink'.")
 
             solver = MasonSolver()
             solver.load_from_dict(data)
@@ -360,7 +360,7 @@ if solve_clicked:
 
         elif mode == "SISO Shannon-Happ":
             if "source" not in data or "sink" not in data:
-                raise ValueError("SISO Shannon-Happ 需要提供 source 和 sink")
+                raise ValueError("SISO Shannon-Happ requires both 'source' and 'sink'.")
 
             solver = ShannonHappSolver()
             solver.load_from_dict(data)
@@ -377,7 +377,7 @@ if solve_clicked:
 
         elif mode == "MIMO Mason":
             if "sources" not in data or "sinks" not in data:
-                raise ValueError("MIMO Mason 需要提供 sources 和 sinks")
+                raise ValueError("MIMO Mason requires both 'sources' and 'sinks'.")
 
             solver = MIMOSFGSolver(MasonSolver)
             solver.load_from_dict(data)
@@ -397,7 +397,7 @@ if solve_clicked:
             st.session_state.last_error = None
 
         else:
-            raise ValueError(f"未知系统类型：{mode}")
+            raise ValueError(f"Unknown system type '{mode}'.")
 
     except Exception as exc:
         st.session_state.solved = False
@@ -488,4 +488,4 @@ if st.session_state.solved and st.session_state.result_mode == mode:
         display_latex_blocks(blocks)
 
 elif st.session_state.solved and st.session_state.result_mode != mode:
-    st.info("当前页面模式和上一次求解模式不同。请重新点击 Solve。")
+    st.info("The system type has changed since the last calculation. Click Solve to update the results.")

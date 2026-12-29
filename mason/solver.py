@@ -230,7 +230,7 @@ class BaseSFGSolver(ABC):
         loops = self.loops()
 
         if not paths:
-            raise ValueError(f"从 {source} 到 {sink} 没有前向通路")
+            raise ValueError(f"No forward path exists from {source} to {sink}.")
 
         delta = self.delta_from_loops(loops)
         nt_groups = self.non_touching_loop_groups(loops)
@@ -289,7 +289,7 @@ class BaseSFGSolver(ABC):
 
     def solve(self, expand_result: bool = False) -> Tuple[Gain, Dict[str, Any]]:
         if self.source is None or self.sink is None:
-            raise ValueError("请先调用 load_from_dict 设置 source 和 sink")
+            raise ValueError("Call load_from_dict() with both 'source' and 'sink' before solving.")
         return self.transfer_function(self.source, self.sink, expand_result=expand_result)
 
 class MasonSolver(BaseSFGSolver):
@@ -411,9 +411,9 @@ class ShannonHappSolver(BaseSFGSolver):
         # A temporary closing edge would overwrite an existing edge in a DiGraph.
         if self.G.has_edge(sink, source):
             raise ValueError(
-                f"原图中已存在边 {sink} -> {source}，"
-                f"直接添加 1/{T_symbol} 会覆盖旧边。"
-                "如果你后面要支持并行边，建议把 DiGraph 改成 MultiDiGraph。"
+                f"The graph already contains an edge from {sink} to {source}. "
+                f"Adding the Shannon-Happ feedback edge with gain 1/{T_symbol} would overwrite it. "
+                "Use Mason's formula for this graph."
             )
 
         self.add_edge(sink, source, 1 / T)
@@ -494,7 +494,7 @@ class ShannonHappSolver(BaseSFGSolver):
         # Check reachability before adding the closing edge.
         paths = self.forward_paths(source, sink)
         if not paths:
-            raise ValueError(f"从 {source} 到 {sink} 没有前向通路")
+            raise ValueError(f"No forward path exists from {source} to {sink}.")
 
         expr, T, closed_loops, debug_info = self.closed_loop_expression(
             source=source,
@@ -506,7 +506,7 @@ class ShannonHappSolver(BaseSFGSolver):
         sols = sp.solve(eq, T)
 
         if not sols:
-            raise ValueError("Shannon-Happ 方程未能解出传递函数")
+            raise ValueError("Could not solve the Shannon-Happ equation for the transfer function.")
 
         # The characteristic equation usually has a unique solution.
         T_expr: Optional[sp.Expr] = None
@@ -533,7 +533,7 @@ class ShannonHappSolver(BaseSFGSolver):
                 T_expr = simplified_sols[0]
 
         if T_expr is None:
-            raise ValueError("未找到有效的传递函数表达式")
+            raise ValueError("No valid transfer function expression was found.")
 
         T_expr = sp.simplify(sp.together(T_expr))
         if expand_result:
@@ -566,7 +566,7 @@ class ShannonHappSolver(BaseSFGSolver):
         Solve for the default source and sink set by load_from_dict.
         """
         if self.source is None or self.sink is None:
-            raise ValueError("请先调用 load_from_dict 设置 source 和 sink")
+            raise ValueError("Call load_from_dict() with both 'source' and 'sink' before solving.")
 
         return self.transfer_function(
             self.source,
@@ -617,7 +617,7 @@ class MIMOSFGSolver:
             }
         """
         if "edges" not in data:
-            raise ValueError("data 必须包含 'edges'")
+            raise ValueError("The graph data must include an 'edges' key.")
 
         self.data = {
             "edges": list(data["edges"]),
@@ -640,7 +640,7 @@ class MIMOSFGSolver:
         **kwargs: Any,
     ) -> TransferResult:
         if self.data is None:
-            raise ValueError("请先调用 load_from_dict")
+            raise ValueError("Call load_from_dict() to load the graph before solving.")
 
         solver = self.entry_solver_cls()
         solver.load_from_dict(
@@ -665,14 +665,14 @@ class MIMOSFGSolver:
         **kwargs: Any,
     ) -> tuple[sp.Matrix, Dict[str, Any]]:
         if self.data is None:
-            raise ValueError("请先调用 load_from_dict")
+            raise ValueError("Call load_from_dict() to load the graph before solving.")
 
         srcs = list(sources) if sources is not None else list(self.sources)
         snks = list(sinks) if sinks is not None else list(self.sinks)
 
         if not srcs or not snks:
             raise ValueError(
-                "请在 data 中提供 sources / sinks，或在 transfer_matrix 中显式传入"
+                "Specify 'sources' and 'sinks' in the graph data or pass them directly to transfer_matrix()."
             )
 
         M = sp.MutableDenseMatrix.zeros(len(snks), len(srcs))

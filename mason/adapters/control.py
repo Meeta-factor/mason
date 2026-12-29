@@ -5,7 +5,7 @@ import control as ct
 def ensure_only_s(expr, s):
     extra = expr.free_symbols - {s}
     if extra:
-        raise ValueError(f"表达式仍含未替换符号: {extra}")
+        raise ValueError(f"Substitute numerical values for the remaining symbols {extra} before converting the model.")
 
 
 def expr_to_tf(expr, s):
