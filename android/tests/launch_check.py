@@ -50,7 +50,7 @@ def check(browser, html, cases, mode, lang):
             const issues=[];
             if (document.documentElement.scrollWidth>innerWidth+1) issues.push('page overflow');
             if (rect('#modelDetails').right>rect('#undoCase').left) issues.push('title');
-            if (rect('#example').top>=rect('.brand').bottom) issues.push('header');
+            if (rect('#example').top>=rect('header .brand').bottom) issues.push('header');
             for(const el of document.querySelectorAll('header button, .fileTools button,#undoCase'))
                 if(el.scrollWidth>el.clientWidth+1) issues.push(el.id);
             return issues;

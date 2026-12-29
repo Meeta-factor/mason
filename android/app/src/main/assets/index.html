@@ -21,13 +21,65 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <circle cx="56" cy="53" r="7"/><circle cx="78" cy="18" r="6.5"/><circle cx="98" cy="61" r="7"/></g>
 </svg><div class="wordmark">Mason <b>Solver</b></div></div>
 </div>
-<header><div class="brand"><div class="appMark"><svg viewBox="0 0 112 96" aria-hidden="true" class="signal">
+<section id="welcome" aria-labelledby="welcomeTitle" hidden>
+ <div class="homePage">
+  <div class="homeTop">
+   <div class="brand"><div class="appMark" id="homeMark"></div><div class="wordmark">Mason <b>Solver</b></div></div>
+   <button id="homeLang" aria-label="选择语言" aria-haspopup="dialog"></button>
+   <button id="homeTheme" aria-label="切换主题" aria-haspopup="dialog"></button>
+  </div>
+  <div class="homeBody">
+   <button id="homeDemo" aria-label="打开平行支路示例">
+    <span class="demoHead"><span>平行支路与负反馈</span><span class="demoOpen">打开示例 <svg width="15" height="15" viewBox="0 0 20 20"><path d="M5 15 15 5M6 5h9v9"/></svg></span></span>
+    <svg class="homeGraph" viewBox="0 0 320 157" aria-hidden="true">
+     <g fill="none" stroke="#77f1dd" stroke-width="2.1" stroke-linecap="round">
+      <path d="M49 78H261"/>
+      <path d="M44 65C81 12 234 12 272 60"/>
+      <path d="M276 91C239 144 86 144 48 96" stroke="#ffae7d"/>
+     </g>
+     <g fill="#77f1dd">
+      <path d="M257 72 270 78 257 84Z M265 61 277 66 274 53Z"/>
+      <path d="M55 96 43 91 46 104Z" fill="#ffae7d"/>
+     </g>
+     <g fill="#f5fbff" stroke="#b6c6ff" stroke-width="1.5"><circle cx="33" cy="78" r="15.5"/><circle cx="287" cy="78" r="15.5"/></g>
+     <g text-anchor="middle" fill="#15213d" font-size="14" font-weight="700"><text x="33" y="83">R</text><text x="287" y="83">C</text></g>
+     <g text-anchor="middle" fill="#92ffed" font-family="KaTeX_Math,serif" font-size="19" font-weight="400">
+      <text x="160" y="68">G<tspan dy="4" font-family="KaTeX_Main,serif" font-size="13">1</tspan></text>
+      <text x="160" y="19">G<tspan dy="4" font-family="KaTeX_Main,serif" font-size="13">2</tspan></text>
+      <text x="160" y="151" fill="#ffc098">−H</text>
+     </g>
+     <g class="homeTraces" stroke-width="3.6" stroke-linecap="round" stroke="#f4ffff" fill="none">
+      <path pathLength="100" d="M49 78H257"/>
+      <path pathLength="100" d="M44 65C81 12 234 12 272 60"/>
+      <path pathLength="100" stroke="#fff2cd" d="M276 91C239 144 86 144 48 96"/>
+     </g>
+    </svg>
+    <span id="homeFormula"></span>
+   </button>
+   <div class="homeTools">
+    <h1 id="welcomeTitle"></h1>
+    <button id="homeResume">
+     <span><strong id="resumeTitle"></strong><small id="resumeName"></small></span>
+     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+    </button>
+    <div class="homePair">
+     <button id="homeNew"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><rect x="2" y="2" width="20" height="20" rx="6"/></svg>新建模型</button>
+     <button id="homeModels" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>模型库</button>
+    </div>
+    <button id="homeImport"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 14v6h16v-6"/></svg>导入 CSV</button>
+    <p id="homeError" role="alert" hidden></p>
+    <label class="homeSkip"><input id="skipWelcome" type="checkbox">启动时直接进入编辑器</label>
+   </div>
+  </div>
+ </div>
+</section>
+<header><div class="brand"><button class="appMark" id="goHome" aria-label="打开欢迎页"><svg viewBox="0 0 112 96" aria-hidden="true" class="signal">
  <path class="returnLine" pathLength="100" d="M98 61C92 89 20 89 14 61"/>
  <path class="tip" d="M49 80.9 64 74v14Z"/>
  <path class="wave" pathLength="100" d="M14 61 34 18 56 53 78 18 98 61"/>
  <g class="points"><circle cx="14" cy="61" r="7"/><circle cx="34" cy="18" r="6.5"/>
  <circle cx="56" cy="53" r="7"/><circle cx="78" cy="18" r="6.5"/><circle cx="98" cy="61" r="7"/></g>
-</svg></div><div class="wordmark">Mason <b>Solver</b></div></div>
+</svg></button><div class="wordmark">Mason <b>Solver</b></div></div>
 <button id="language" aria-label="选择语言" aria-haspopup="dialog" aria-controls="languagePanel">
  <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true">
   <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>

@@ -45,6 +45,8 @@ public final class MainActivity extends Activity {
     // Animate once per process. Restoring a document picker must go straight to the editor.
     private static final AtomicBoolean FIRST_START = new AtomicBoolean(true);
     private volatile boolean launching;
+    private boolean restoreActivity;
+    private boolean homeBack;
     private final AtomicBoolean busy = new AtomicBoolean();
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
     private boolean checking;
@@ -68,6 +70,7 @@ public final class MainActivity extends Activity {
     @SuppressLint({"SetJavaScriptEnabled", "NewApi"})
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        restoreActivity = state != null;
         launching = FIRST_START.getAndSet(false) && state == null
                 && android.animation.ValueAnimator.areAnimatorsEnabled();
         draft = getSharedPreferences("draft", MODE_PRIVATE);
@@ -224,21 +227,22 @@ public final class MainActivity extends Activity {
     private DiagramBack diagramBack;
 
     private void closeDiagram() {
-        if (page != null) page.evaluateJavascript(libraryVisible ? "window.closeLibrary()" : "window.closeDiagram()", null);
+        if (page != null) page.evaluateJavascript(libraryVisible ? "window.closeLibrary()" :
+                homeBack ? "window.backFromWelcome()" : "window.closeDiagram()", null);
     }
 
     @Override public void onBackPressed() {
-        if (expanded || libraryVisible) closeDiagram();
+        if (expanded || libraryVisible || homeBack) closeDiagram();
         else super.onBackPressed();
     }
 
     private void updateBackHandler() {
         if (Build.VERSION.SDK_INT >= 33) {
-            if ((libraryVisible || expanded) && diagramBack == null) {
+            if ((libraryVisible || expanded || homeBack) && diagramBack == null) {
                 diagramBack = new DiagramBack();
                 getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                         android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, diagramBack);
-            } else if (!libraryVisible && !expanded && diagramBack != null) {
+            } else if (!libraryVisible && !expanded && !homeBack && diagramBack != null) {
                 getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(diagramBack);
                 diagramBack = null;
             }
@@ -520,6 +524,22 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public boolean showWelcome() {
+            return !restoreActivity && !skipWelcome();
+        }
+        @JavascriptInterface public boolean skipWelcome() {
+            return draft.getBoolean("skipWelcome", false);
+        }
+        @JavascriptInterface public void setSkipWelcome(boolean skip) {
+            draft.edit().putBoolean("skipWelcome", skip).apply();
+        }
+        @JavascriptInterface public void homeBackEnabled(boolean enabled) {
+            runOnUiThread(() -> {
+                if (page == null) return;
+                homeBack = enabled;
+                updateBackHandler();
+            });
+        }
         @JavascriptInterface public boolean animateLaunch() { return launching; }
         @JavascriptInterface public void finishLaunch() { runOnUiThread(MainActivity.this::endLaunch); }
         @JavascriptInterface public String figureFonts() { return asset("outlines.json"); }
@@ -624,6 +644,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        homeBack = false;
         libraryVisible = false;
         if (expanded) expandDiagram(false);
         else updateBackHandler();

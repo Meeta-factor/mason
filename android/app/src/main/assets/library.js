@@ -86,6 +86,7 @@ function installLibrary(builtins){
     return {...c,title:c.title[i],description:c.description[i]};
   }
   function choose(id){
+    hideWelcome();
     previous=read();
     dialog.close();
     const c=get(id)||{src:'R',dst:'C',edges:[['','','']]};
@@ -226,5 +227,5 @@ function installLibrary(builtins){
     list.replaceChildren();
     Mason.libraryOpen?.(false);
   };
-  return {get,refresh};
+  return {get,refresh,choose};
 }

@@ -334,7 +334,7 @@ function fail(message) {
 window.receive=a=>{
   running=false;
   $('editor').inert=false;
-  $('solve').disabled=$('example').disabled=$('importCsv').disabled=false;
+  $('goHome').disabled=$('solve').disabled=$('example').disabled=$('importCsv').disabled=false;
   resetSolve();
   if(a.error) fail(a.error);
   else render(a);
@@ -345,7 +345,7 @@ $('solve').onclick=()=>{
   running=true;
   $('editor').inert=true;
   $('error').hidden=true;
-  $('solve').disabled=$('example').disabled=$('importCsv').disabled=true;
+  $('goHome').disabled=$('solve').disabled=$('example').disabled=$('importCsv').disabled=true;
   solveLabel(true);
   Mason.solve(JSON.stringify(read()));
 };
@@ -399,18 +399,18 @@ const library=installLibrary(JSON.parse(Mason.examples()));
 $('importCsv').onclick=()=>{
   if(running || csvPending) return;
   csvPending=true;
-  $('importCsv').disabled=$('solve').disabled=$('example').disabled=true;
+  $('goHome').disabled=$('importCsv').disabled=$('solve').disabled=$('example').disabled=true;
   document.activeElement.blur();
   Mason.chooseCsv();
 };
 window.csvResult=(state,payload,filename)=>{
   csvPending=false;
-  $('importCsv').disabled=$('solve').disabled=$('example').disabled=false;
+  $('goHome').disabled=$('importCsv').disabled=$('solve').disabled=$('example').disabled=false;
   if(state==='cancel') return;
-  if(state==='error'){fail(payload);return;}
+  if(state==='error'){importError(payload);return;}
   let parsed;
-  try{parsed=JSON.parse(payload);}catch(e){fail('无法解析 CSV');return;}
-  if(parsed.error){fail(parsed.error);return;}
+  try{parsed=JSON.parse(payload);}catch(e){importError('无法解析 CSV');return;}
+  if(parsed.error){importError(parsed.error);return;}
   csvData=parsed;csvName=filename;
   $('csvSummary').textContent=filename+' · '+branchCount(parsed.edges.length);
   $('csvNodes').textContent=tr('可用节点：')+parsed.nodes.join(listSeparator());
@@ -436,6 +436,7 @@ $('applyCsv').onclick=()=>{
   const data={src:src.join(','),dst:dst.join(','),edges:csvData.edges,verify:previous.verify,
               importedFile:csvName};
   $('csvPanel').close();
+  hideWelcome();
   load(data);
 };
 function revealSource(show){
@@ -522,6 +523,7 @@ languagePanel.onchange=event=>{
   applyLanguage(mode);
   window.syncTheme();
   library.refresh();
+  updateWelcome();
   for(const row of $('rows').children){
     row.querySelectorAll('input').forEach((input,i)=>input.setAttribute('aria-label',tr(columnNames[i])));
     row.querySelector('.delete').setAttribute('aria-label',tr('删除此支路'));
@@ -537,3 +539,76 @@ languagePanel.onchange=event=>{
   draw(data);
   if(!$('results').hidden) render(answer,true);
 };
+
+// Home is independent of the editor. Opening it must not reload or clear a graph.
+const home=$('welcome');
+let homeFromEditor=false;
+const editorParts=document.querySelectorAll('body>header, body>main, body>footer');
+function updateWelcome(){
+  if(home.hidden) return;
+  const fresh=!saved&&!homeFromEditor;
+  $('welcomeTitle').textContent=tr(fresh?'欢迎使用':'欢迎回来');
+  $('resumeTitle').textContent=tr(!$('results').hidden?'返回求解结果':fresh?'开始使用':'继续编辑');
+  $('resumeName').textContent=$('caseName').textContent||tr('空白模型');
+  $('skipWelcome').checked=Mason.skipWelcome?.()||false;
+}
+function importError(text){
+  if(home.hidden) return fail(text);
+  $('homeError').textContent=bridgeMessage(text);
+  $('homeError').hidden=false;
+}
+function syncHomeBack(){
+  Mason.homeBackEnabled?.(!home.hidden && (homeFromEditor||!!document.querySelector('dialog[open]')));
+}
+function openWelcome(fromEditor){
+  if(running||csvPending) return;
+  homeFromEditor=fromEditor;
+  for(const el of editorParts) el.inert=true;
+  document.documentElement.classList.add('atHome');
+  home.hidden=false;
+  home.scrollTop=0;
+  $('homeError').hidden=true;
+  updateWelcome();
+  syncHomeBack();
+  if(fromEditor) $('homeResume').focus({preventScroll:true});
+}
+function hideWelcome(){
+  if(home.hidden) return;
+  home.hidden=true;
+  document.documentElement.classList.remove('atHome');
+  for(const el of editorParts) el.inert=false;
+  syncHomeBack();
+  $('goHome').focus({preventScroll:true});
+}
+window.backFromWelcome=()=>{
+  if(home.hidden) return;
+  const open=document.querySelector('dialog[open]');
+  if(open) open.close();
+  else if(homeFromEditor) hideWelcome();
+};
+for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog']){
+  const panel=$(id);
+  new MutationObserver(()=>{
+    if(!home.hidden){
+      syncHomeBack();
+      if(!panel.open) updateWelcome();
+    }
+  }).observe(panel,{attributes:true,attributeFilter:['open']});
+}
+for(const [target,source] of [['homeMark','goHome'],['homeLang','language'],['homeTheme','theme']]){
+  $(target).append($(source).querySelector('svg').cloneNode(true));
+}
+katex.render('T = \\frac{G_1+G_2}{1+H(G_1+G_2)}',$('homeFormula'),{displayMode:true,throwOnError:false});
+$('goHome').onclick=()=>openWelcome(true);
+$('homeTheme').onclick=()=>themePanel.showModal();
+$('homeLang').onclick=()=>languagePanel.showModal();
+$('homeDemo').onclick=()=>library.choose('parallel');
+$('homeModels').onclick=()=>$('example').click();
+$('homeNew').onclick=()=>library.choose('');
+$('homeResume').onclick=hideWelcome;
+$('skipWelcome').onchange=e=>Mason.setSkipWelcome(e.target.checked);
+$('homeImport').onclick=()=>{
+  $('homeError').hidden=true;
+  $('importCsv').click();
+};
+if(Mason.showWelcome?.()) openWelcome(false);

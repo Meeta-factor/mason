@@ -1,6 +1,17 @@
 'use strict';
 // Source strings are also the zh-CN fallback. Only translate UI strings, never model data.
 const messages = {
+  "打开欢迎页": ["Open welcome page", "ホーム画面を開く"],
+  "打开平行支路示例": ["Open parallel branches example", "並列枝の例を開く"],
+  "平行支路与负反馈": ["Parallel feedback", "並列枝と負帰還"],
+  "打开示例": ["Open example", "例を開く"],
+  "欢迎使用": ["Welcome", "ようこそ"],
+  "欢迎回来": ["Welcome back", "おかえりなさい"],
+  "开始使用": ["Get started", "はじめる"],
+  "继续编辑": ["Continue editing", "編集を続ける"],
+  "返回求解结果": ["Return to results", "計算結果に戻る"],
+  "新建模型": ["New model", "新規モデル"],
+  "启动时直接进入编辑器": ["Go straight to the editor on launch", "起動時に編集画面を開く"],
   "模型库": ["Models", "モデル集"],
   "关闭模型库": ["Close model library", "モデル集を閉じる"],
   "搜索模型": ["Search models", "モデルを検索"],

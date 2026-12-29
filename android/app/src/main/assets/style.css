@@ -628,3 +628,74 @@ dialog .row:first-child h2 {font-weight:690;font-size:19px;letter-spacing:-.35px
  .shelfActions {padding:4px 0}
  .shelfActions button {min-height:36px}
 }
+
+/* Welcome screen */
+.atHome {overflow:hidden}
+#goHome {padding:0;min-height:0}
+#welcome {position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;z-index:80;
+ background:var(--paper);color:var(--ink)}
+.homePage {max-width:520px;margin:0 auto;padding:0 21px 14px;min-height:100%;display:flex;flex-direction:column}
+.homeTop {display:flex;align-items:center;min-height:76px}
+.homeTop .brand {gap:10px}
+#homeTheme,#homeLang {display:grid;place-items:center;color:var(--muted);width:43px;min-height:44px}
+#homeTheme {margin-right:-9px}
+.homeBody {flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(18px,3.4vh,34px)}
+#homeDemo {width:100%;border-radius:26px;padding:17px 18px 19px;overflow:hidden;color:#f0f6ff;
+ background-color:#121e39;
+ background-image:radial-gradient(#e0f3ff21 .8px,transparent 1px),
+ radial-gradient(ellipse at 85% 15%,#23557570,transparent 63%),
+ radial-gradient(ellipse at 16% 94%,#514ebc60,transparent 64%);
+ background-size:17px 17px,100% 100%,100% 100%;
+ box-shadow:inset 0 0 0 1px #b8cbff26,0 9px 20px #14274b18}
+.demoHead,.demoOpen {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.demoHead {font-size:13px;font-weight:600;color:#e4edff;text-align:left}
+.demoOpen {font-weight:500;font-size:12px;color:#86f8e3;flex:none;gap:3px}
+.homeTools button svg,.demoOpen svg {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.homeGraph {width:100%;display:block;margin:12px auto 13px;max-height:clamp(130px,20vh,205px)}
+#homeFormula {display:block;font-size:16px;font-weight:400;padding-top:13px;border-top:1px solid #ddeaff26}
+#homeFormula .katex-display {margin:0}
+.homeTraces {stroke-dasharray:4 104;stroke-dashoffset:4;filter:drop-shadow(0 0 3px #78f0ec)}
+.homeTraces path {animation:pulseEdge 3.2s ease-in-out infinite}
+.homeTraces path:nth-child(3) {animation-delay:1.55s}
+@keyframes pulseEdge {0%{stroke-dashoffset:4}49%,100%{stroke-dashoffset:-102}}
+@media(prefers-reduced-motion:reduce){.homeTraces {display:none}}
+.homeTools h1 {font-size:28px;line-height:1.25;letter-spacing:-.85px;margin:0 0 18px}
+#homeResume {display:flex;justify-content:space-between;align-items:center;padding:14px 20px;
+ width:100%;border-radius:20px;background:var(--accent);color:var(--on-green);text-align:left;
+ box-shadow:0 6px 15px color-mix(in srgb,var(--accent) 17%,transparent)}
+#homeResume span {min-width:0}
+#homeResume strong {font-size:17px;font-weight:670}
+#homeResume small {font-size:13px;opacity:.89;display:block;font-weight:450;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#homeResume svg {margin-left:10px}
+.homePair {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.homePair button,#homeImport {background:var(--surface);color:var(--ink);display:flex;
+ align-items:center;justify-content:center;gap:10px;min-height:65px;
+ border-radius:17px;box-shadow:var(--shadow);border:1px solid var(--line);width:100%;font-size:15px}
+.homePair svg,#homeImport svg {color:var(--green)}
+#homeImport {margin-top:12px;min-height:52px;font-size:14px}
+.homeSkip {display:flex;gap:9px;align-items:center;justify-content:center;min-height:44px;
+ font-size:13px;color:var(--muted);margin-top:clamp(9px,2.6vh,30px)}
+#skipWelcome {margin:0;width:17px;height:17px;accent-color:var(--accent)}
+#homeError {color:var(--error);font-size:13px}
+@media(max-height:735px),(max-width:355px){
+ .homePage {padding-inline:15px}
+ .homeTop {min-height:60px}
+ .homeBody {gap:16px}
+ #homeDemo {padding:13px 14px}
+ .homeGraph {margin:4px auto;max-height:125px}
+ #homeFormula {font-size:14px;padding-top:9px}
+ .homeTools h1 {font-size:24px;margin-bottom:12px}
+ .homePair button {font-size:14px;min-height:55px;gap:7px}
+ .homeSkip {margin-top:7px}
+}
+@media(min-width:670px) and (orientation:landscape){
+ .homePage {max-width:1020px;padding-inline:24px}
+ .homeTop {min-height:54px}
+ .homeBody {display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+ .homePair {margin-top:9px}
+ #homeResume {padding:9px 16px}
+ .homePair button,#homeImport {min-height:46px}
+ #homeImport {margin-top:9px}
+ .homeSkip {margin-top:5px}
+ .homeGraph {max-height:clamp(122px,39vh,221px);margin:10px auto}
+}

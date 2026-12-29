@@ -2,6 +2,15 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 欢迎页（0.14.0）
+
+启动动画结束后，欢迎页显示平行支路与负反馈的动态图和传递函数。点图卡可打开对应的可编辑示例，点「撤销载入」可以恢复原草稿。
+
+- 首次点「开始使用」可进入单环负反馈示例。再次启动时点「继续编辑」恢复本机草稿。
+- 「新建模型」打开空白编辑器。「模型库」可浏览、收藏和打开本机模型。「导入 CSV」先预览并确认输入输出，取消后保留当前草稿。
+- 点右上角图标切换语言和外观。横屏时示例与操作区会并排显示。
+- 勾选「启动时直接进入编辑器」即可跳过欢迎页。点编辑器或结果页左上角 M 标志可再次打开欢迎页并更改此设置。返回按钮保留当前图和求解结果。该选项独立于启动动画。
+
 ## 界面与启动动画（0.12.0）
 
 冷启动时，五个节点依次亮起，正向支路绘出 M，返回支路闭合。动画约 1.2 秒，轻触即可跳过。关闭系统动画或开启减少动态效果时跳过应用内动画。切回应用、旋转屏幕及恢复文件选择流程时不重播。Android 12 及以上的系统启动画面由系统管理。
@@ -186,6 +195,7 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/library_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/welcome_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/launch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/figure_check.py android/app/build/outputs/apk/debug/app-debug.apk
