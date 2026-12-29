@@ -154,11 +154,25 @@ function draw(data) {
     }
     return {l,r,back,label,lane,index,a,b,rank,count};
   });
+  // Curves from different sources can also share a tip. Fan them out by
+  // lane so an inner return path never steals the outer path's arrow tap.
+  const arrivals=new Map();
+  for(const link of links){
+    if(!link.lane||link.a===link.b) continue;
+    const key=JSON.stringify([link.b,link.back]);
+    if(!arrivals.has(key)) arrivals.set(key,[]);
+    arrivals.get(key).push(link);
+  }
+  for(const group of arrivals.values()){
+    if(group.length<2) continue;
+    group.sort((a,b)=>a.lane-b.lane);
+    group.forEach((link,i)=>{link.tipAngle=.38+1.07*i/(group.length-1);});
+  }
   const gap=Math.max(36,...sizes.map(m=>m.h+13));
   const y=gap+12+lanes[0].length*gap, height=y+gap+12+lanes[1].length*gap;
   if(!nodes.length) text(width/2,y+5,tr('在下方添加第一条支路'),'#d3e8e5');
   const labels=[];
-  for(const {l,r,back,label,lane,index,a,b,rank,count} of links){
+  for(const {l,r,back,label,lane,index,a,b,rank,count,tipAngle} of links){
     const c=colors[+back], dir=back?1:-1;
     const h=lane*gap+16,offset=metrics.get(label).h/2+4;
     const from=radius(a)+1,to=radius(b)+4;
@@ -169,7 +183,7 @@ function draw(data) {
       } else {
         const angle=count>1?.24+1.1*rank/(count-1):1, side=back?-1:1;
         const sx=side*from*Math.cos(angle), sy=dir*from*Math.sin(angle);
-        const ex=side*to*Math.cos(angle), ey=dir*to*Math.sin(angle);
+        const ex=side*to*Math.cos(tipAngle??angle), ey=dir*to*Math.sin(tipAngle??angle);
         const peak=y+(8*dir*h-sy-ey)/6, dx=side*27;
         d='M'+(l+sx)+' '+(y+sy)+' C'+(l+dx)+' '+peak+' '+(r-dx)+' '+peak+' '+(r-ex)+' '+(y+ey);
       }
@@ -380,54 +394,8 @@ for(const id of ['src','dst']){
     $(id).rows=Math.min(5,$(id).value.split('\n').length);
   };
 }
-const originals=JSON.parse(Mason.examples());
-function localizedExamples(){
-  const result={};
-  for(const [id,c] of Object.entries(originals))
-    result[id]={...c,title:tr(c.title),origin:tr(c.origin),group:tr(c.group)};
-  return result;
-}
-let examples=localizedExamples();
 let activeCase='', importedFile='', previous=null;
-
-function dimensions(c) {
-  const m=names(c.dst).length, n=names(c.src).length;
-  return m===1&&n===1?'SISO':m+' × '+n;
-}
-function listExamples() {
-  const query=$('searchCases').value.trim().toLowerCase();
-  const target=$('caseList');
-  target.replaceChildren();
-  let group='', count=0;
-  for(const [key,c] of Object.entries(examples)){
-    const dims=dimensions(c);
-    const text=[key,originals[key].title,c.group,c.origin,c.title,c.src,c.dst,dims,
-                dims!=='SISO'?'MIMO':'',...c.edges.flat()].join(' ').toLowerCase();
-    if(!query.split(/\s+/).every(term=>text.includes(term))) continue;
-    if(group!==c.group){
-      group=c.group;
-      make('h3',target,group);
-    }
-    const button=make('button',target);
-    button.dataset.example=key;
-    const top=make('div',button);
-    top.className='row';
-    make('strong',top,c.title);
-    make('span',top,c.error?tr('报错'):dims);
-    make('small',button,c.origin+' · '+branchCount(c.edges.length));
-    button.onclick=()=>choose(key);
-    count++;
-  }
-  if(!count) make('p',target,tr('没有匹配的用例，请试试文件名或节点名。'));
-  $('caseCount').textContent=language==='en'&&count===1?'1 example':count+tr(' 项');
-  target.scrollTop=0;
-}
-function choose(key) {
-  previous=read();
-  $('catalog').close();
-  const c=examples[key] || {src:'R',dst:'C',edges:[['','','']]};
-  load({src:c.src,dst:c.dst,edges:c.edges,caseId:key,verify:true});
-}
+const library=installLibrary(JSON.parse(Mason.examples()));
 $('importCsv').onclick=()=>{
   if(running || csvPending) return;
   csvPending=true;
@@ -476,35 +444,28 @@ function revealSource(show){
 }
 $('modelDetails').onclick=()=>revealSource($('caseOrigin').hidden);
 function labelCase(data) {
-  const meta=$('caseInfo'), c=examples[activeCase];
+  const meta=$('caseInfo'), c=library.get(activeCase);
   meta.hidden=!c&&!previous&&!importedFile&&!data.layout;
   $('undoCase').hidden=!previous;
   $('undoCase').textContent=data.layout?tr('撤销画图'):tr('撤销载入');
   const edited=c && (data.src!==c.src || data.dst!==c.dst ||
-      JSON.stringify(c.edges)!==JSON.stringify(data.edges));
+      JSON.stringify(c.edges)!==JSON.stringify(data.edges) ||
+      (c.group==='mine' && JSON.stringify(c.layout)!==JSON.stringify(data.layout)));
   $('caseName').textContent=(c?c.title:importedFile||(data.layout?tr('自绘信号流图'):tr('空白模型')))+(edited?tr(' · 已编辑'):'');
   const inputCount=names(data.src).length, outputCount=names(data.dst).length;
   $('modelKind').textContent=inputCount&&outputCount?
     (inputCount===1?'S':'M')+'I'+(outputCount===1?'S':'M')+'O':'—';
-  $('caseOrigin').textContent=c?(c.error&&!edited?tr('预期报错 · '):'')+c.origin:(importedFile?tr('本地 CSV · 不上传文件'):'');
+  $('caseOrigin').textContent=c?c.description:(importedFile?tr('本地 CSV · 不上传文件'):'');
   $('modelDetails').disabled=!$('caseOrigin').textContent;
   if($('modelDetails').disabled) revealSource(false);
 }
-$('example').onclick=()=>{
-  $('searchCases').value='';
-  listExamples();
-  $('catalog').showModal();
-};
-$('searchCases').oninput=listExamples;
-$('closeCases').onclick=()=>$('catalog').close();
-$('emptyCase').onclick=()=>choose('');
 $('undoCase').onclick=()=>{
   const stored=previous;
   previous=null;
   load(stored);
 };
 const saved=Mason.restore();
-load(saved?JSON.parse(saved):{...examples.base,caseId:'base',verify:true});
+load(saved?JSON.parse(saved):{...library.get('base'),caseId:'base',verify:true});
 document.fonts.ready.then(()=>{if(!$('viewer').open) draw(read());});
 // The update panel cannot navigate the calculator WebView to a remote page.
 const panel=$('updatePanel');
@@ -560,7 +521,7 @@ languagePanel.onchange=event=>{
   languagePanel.close();
   applyLanguage(mode);
   window.syncTheme();
-  examples=localizedExamples();
+  library.refresh();
   for(const row of $('rows').children){
     row.querySelectorAll('input').forEach((input,i)=>input.setAttribute('aria-label',tr(columnNames[i])));
     row.querySelector('.delete').setAttribute('aria-label',tr('删除此支路'));

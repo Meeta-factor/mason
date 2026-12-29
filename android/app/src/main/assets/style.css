@@ -115,20 +115,8 @@ header button,.brand {white-space:nowrap}
 #updatePanel .row:last-child {border-top:1px solid var(--line);padding-top:6px;font-size:14px}
 #retry:disabled {opacity:.45}
 
-#catalog {width:min(94%,510px);max-height:88vh;max-height:88dvh;padding:10px 17px 6px;margin:auto;border:0;border-radius:18px;color:var(--ink)}
-#catalog[open] {display:flex;flex-direction:column}
-#catalog::backdrop {background:#090e2180}
-#catalog h2 {font-size:20px}
 #caseCount {font-size:13px;color:var(--muted);margin-left:5px;font-weight:500}
 #closeCases {font:26px/1 system-ui;width:40px;color:var(--muted);margin-right:-9px}
-#searchCases {font-family:inherit;background:var(--paper);flex:none;margin-bottom:8px}
-#caseList {overflow-y:auto;overscroll-behavior:contain}
-#caseList h3 {font-size:13px;color:var(--green);margin:0;position:sticky;top:0;padding:10px 0;background:var(--surface)}
-#caseList button {display:block;width:100%;text-align:left;color:var(--ink);padding:12px 1px;border-bottom:1px solid var(--line)}
-#caseList strong {font-size:15px}
-#caseList .row span {font:600 12px monospace;color:var(--green);white-space:nowrap;background:var(--tint);padding:3px 6px;border-radius:6px}
-#caseList small,#caseOrigin {display:block;color:var(--muted);font-size:12px;font-weight:400;overflow-wrap:anywhere;margin-top:4px}
-#catalog>.row:last-child {font-size:13px;border-top:1px solid var(--line);color:var(--muted)}
 #caseInfo {gap:8px;padding:0 0 12px}
 #caseInfo>div {min-width:0}
 #undoCase {font-size:13px;white-space:nowrap}
@@ -285,8 +273,6 @@ header button,.brand {white-space:nowrap}
 #palette .nodeStyle {flex-wrap:wrap}
 #sketch .sketchBar button {padding-inline:10px}
 #sketch .sketchHead button {width:auto;min-width:54px}
-#catalog .row:last-child {gap:10px}
-#emptyCase {flex:none}
 
 html:lang(en) #plotSlot .plot:not(.selecting) .row {
  display:grid;grid-template-columns:1fr auto;row-gap:0;padding-top:5px
@@ -379,7 +365,7 @@ html:lang(en) #colorTargets button {font-size:12px}
 #modelDetails .ico {color:var(--muted)}
 #modelDetails:disabled .ico {display:none}
 #modelDetails[aria-expanded=true] .ico {transform:rotate(180deg)}
-#caseOrigin {margin:1px 0 6px;user-select:text}
+#caseOrigin {display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin:1px 0 6px;user-select:text}
 #undoCase {font-size:12px;flex:none}
 #plotSlot .plot {overflow:hidden;position:relative;border:1px solid #8194bf30;
  box-shadow:0 3px 6px #0b143008,0 9px 20px #0b143012}
@@ -511,13 +497,6 @@ dialog .row:first-child h2 {font-weight:690;font-size:19px;letter-spacing:-.35px
 #languagePanel label,#themePanel label {margin:4px 0;padding:0 12px;border-radius:13px}
 #languagePanel label:has(input:checked),#themePanel label:has(input:checked) {color:var(--green);background:var(--tint);font-weight:610}
 #importTheme {justify-content:flex-start;margin-top:10px}
-#catalog #searchCases {font:14px/1.5 system-ui;background:var(--soft);border-color:transparent;padding:11px 13px;border-radius:12px}
-#caseList .row {gap:10px}
-#caseList strong {font-size:14px;overflow-wrap:anywhere}
-#caseList h3 {font-weight:650;border-bottom:1px solid var(--line)}
-#caseList small {font-size:11px}
-#caseList button:active {background-color:var(--tint)}
-#caseList .row span {background:var(--tint);color:var(--green);font-size:11px}
 #colorPreview {border-radius:14px}
 #palette .nodeStyle select,#portRole {background:var(--soft);border-color:transparent}
 #paperStage {border-radius:15px}
@@ -579,4 +558,73 @@ dialog .row:first-child h2 {font-weight:690;font-size:19px;letter-spacing:-.35px
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after {animation:none!important;transition:none!important}
  #launch {display:none}
+}
+
+/* Model library */
+#catalog {width:min(100%,760px);height:min(100%,920px);max-width:100%;max-height:100%;margin:auto;
+ padding:0 16px;overflow:hidden;background:var(--paper)}
+#catalog[open] {display:flex;flex-direction:column}
+#catalog>* {flex:none}
+#catalog .shelfTop h2 {display:flex;align-items:center;margin:12px 0;font-size:22px}
+#caseCount {font:600 12px/20px system-ui;padding:0 7px;background:var(--tint);color:var(--green);border-radius:10px;margin-left:9px}
+.shelfSearch {position:relative;display:flex;align-items:center}
+.shelfSearch svg {position:absolute;left:12px;color:var(--muted);pointer-events:none}
+#searchCases {width:100%;border:1px solid var(--line);padding:10px 12px 10px 38px;background:var(--surface);
+ border-radius:13px;font:14px/1.5 system-ui}
+#shelfFilters {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0}
+#shelfFilters button {font-size:13px;min-height:36px;padding:5px 0;line-height:1.2;border-radius:11px;color:var(--muted)}
+#shelfFilters button[aria-pressed=true] {background:var(--accent);color:var(--on-green)}
+#catalog #caseList {display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;
+ flex:1;min-height:0;gap:10px;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 14px;scrollbar-width:thin}
+#caseList>p {text-align:center;font-size:14px;color:var(--muted);padding:34px 16px;grid-column:1/-1}
+.modelCard {position:relative;box-shadow:var(--shadow);border-radius:18px;background:var(--surface);
+ border:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.modelCard>[data-example] {display:flex;gap:12px;align-items:center;text-align:left;color:var(--ink);padding:12px;width:100%;flex:1 0 auto}
+.miniGraph {width:29%;flex:none;border-radius:12px;background-color:var(--plot);
+ background-image:radial-gradient(#99aabb38 .7px,transparent 1px);background-size:10px 10px}
+.modelCopy {display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere}
+.modelCopy strong {font-size:15px;line-height:1.32;padding-right:29px;letter-spacing:-.25px}
+.modelCopy>span {font-size:12px;color:var(--muted);font-weight:400;line-height:1.45;padding-right:10px}
+.modelCopy small {display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:11px;font-weight:500}
+.modelCopy b {font:650 10px/1.4 monospace;background:var(--tint);color:var(--green);padding:2px 5px;border-radius:6px}
+.modelStar {position:absolute;right:0;top:0;display:grid;place-items:center;width:42px;fill:none;color:var(--muted)}
+.modelStar[aria-pressed=true] {fill:#ffc859;color:#d58b19}
+.modelCard>div {display:flex;gap:14px;border-top:1px solid var(--line);margin:0 14px;justify-content:flex-end}
+.modelCard>div button {font-size:13px;min-height:38px}
+.modelCard>div button:last-child {color:var(--error)}
+.shelfActions {display:flex;align-items:center;padding:10px 0;gap:10px;border-top:1px solid var(--line)}
+.shelfActions button,#confirmModel {flex:1;background:var(--accent);color:var(--on-green);border-radius:12px;min-height:44px;font-size:14px}
+#emptyCase {background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#modelForm {width:min(92%,410px);margin:auto;padding:20px;max-height:95%}
+#modelForm h2 {margin:0 0 16px;font-size:19px}
+#modelForm label {display:block;font-size:13px;margin:12px 0;color:var(--muted)}
+#modelForm input {margin-top:5px;color:var(--ink);width:100%;border:1px solid var(--line);padding:12px;border-radius:11px;font:15px system-ui;background:var(--paper)}
+#modelForm p,#shelfError {font-size:13px;overflow-wrap:anywhere;color:var(--muted)}
+#modelForm #modelError,#catalog #shelfError {color:var(--error)}
+#modelForm .row {gap:14px;margin-top:16px}
+#modelForm button {font-size:14px}
+#confirmModel {max-width:135px}
+#modelForm.removing #confirmModel {background:var(--error-bg);color:var(--error)}
+@media(max-width:600px){
+ dialog#catalog:not(#viewer):not(#sketch) {border-radius:0;border:0;height:100%;width:100%}
+}
+@media(min-width:690px){
+ #catalog #caseList {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #shelfFilters {grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:380px){
+ #catalog {padding:0 10px}
+ .modelCard>[data-example] {padding:10px;gap:9px}
+ .modelCopy strong {font-size:14px}
+ #shelfFilters button {font-size:12px}
+}
+@media(max-height:540px){
+ #catalog {padding:0 10px}
+ #catalog .shelfTop h2 {margin:2px 0;font-size:17px}
+ #catalog .shelfSearch {position:absolute;top:3px;right:54px;left:34%}
+ #searchCases {padding-block:6px}
+ #shelfFilters {margin:0 0 4px;display:flex;overflow-x:auto}
+ #shelfFilters button {flex:1 0 auto;padding:0 10px}
+ .shelfActions {padding:4px 0}
+ .shelfActions button {min-height:36px}
 }

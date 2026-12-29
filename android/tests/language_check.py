@@ -92,7 +92,10 @@ def check(browser, apk):
     assert page.inner_text('#sourceText') == result['latex']
     assert 'Transfer matrix' == page.inner_text('#title')
     page.tap('#back')
-    solve('invalid3')
+    # Invalid input still gets a localized diagnostic, without an invalid catalog item.
+    page.locator('#rows input').nth(2).fill('1/0')
+    page.tap('#solve')
+    page.evaluate('r=>window.receive(r)', run([['R','C','1/0']]))
     assert 'denominator' in page.inner_text('#error')
     change('ja')
     assert '分母' in page.inner_text('#error')

@@ -2,6 +2,7 @@
 import csv
 import json
 import random
+from pathlib import Path
 import unittest
 import sympy as sp
 
@@ -11,10 +12,17 @@ from bridge import gain
 CASES = json.loads((ROOT / "android/app/src/main/assets/examples.json").read_text("utf-8"))
 
 
+INVALID = json.loads(Path(__file__).with_name("invalid_examples.json").read_text("utf8"))
+
+
 class ExampleTests(unittest.TestCase):
     def test_catalog(self):
-        self.assertEqual(sum("error" not in c for c in CASES.values()), 31)
-        self.assertEqual(sum("error" in c for c in CASES.values()), 8)
+        self.assertEqual(sum("error" not in c for c in CASES.values()), 40)
+        self.assertEqual(sum("error" in c for c in INVALID.values()), 8)
+        self.assertFalse(any("error" in c for c in CASES.values()))
+        for item in CASES.values():
+            self.assertEqual(len(item["title"]), 3)
+            self.assertEqual(len(item["description"]), 3)
         for csv_path in (ROOT / "mason/tikz").glob("*.csv"):
             with self.subTest(csv=csv_path.name), csv_path.open(encoding="utf-8-sig") as f:
                 rows = csv.reader(f)
@@ -24,7 +32,7 @@ class ExampleTests(unittest.TestCase):
     def test_all_examples(self):
         # Input ports inject a unit signal into the node equation, including
         # ports such as Pref1 which also receive internal feedback.
-        for key, case in CASES.items():
+        for key, case in (CASES | INVALID).items():
             with self.subTest(example=key):
                 result = run(case["edges"], case["src"], case["dst"])
                 if "error" in case:

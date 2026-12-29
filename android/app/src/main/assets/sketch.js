@@ -219,7 +219,7 @@ function installSketch(){
     const old=read();
     exit();
     previous=old;
-    load({src:src.join(','),dst:dst.join(','),edges,verify:old.verify,
+    load({src:src.join(','),dst:dst.join(','),edges,verify:old.verify,caseId:old.caseId?.startsWith('user-')?old.caseId:'',
       layout:nodes.length?{nodes,next,auto}:null});
   };
   function nextName(){

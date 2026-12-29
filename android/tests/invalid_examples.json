@@ -1,0 +1,10 @@
+{
+  "singular": {"group": "输入校验 · 预期报错", "title": "行列式为零", "origin": "test_bridge.py · test_singular", "src": "R", "dst": "C", "edges": [["R", "C", "1"], ["C", "C", "1"]], "error": "Δ"},
+  "invalid0": {"group": "输入校验 · 预期报错", "title": "属性访问", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "a.b"]], "error": "增益"},
+  "invalid1": {"group": "输入校验 · 预期报错", "title": "函数调用", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "eval(2)"]], "error": "增益"},
+  "invalid2": {"group": "输入校验 · 预期报错", "title": "索引访问", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "G[0]"]], "error": "增益"},
+  "invalid3": {"group": "输入校验 · 预期报错", "title": "零分母", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "1/0"]], "error": "增益"},
+  "invalid4": {"group": "输入校验 · 预期报错", "title": "指数过大", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "2^10000"]], "error": "增益"},
+  "invalid5": {"group": "输入校验 · 预期报错", "title": "异常数值", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", "1e9999"]], "error": "增益"},
+  "invalid6": {"group": "输入校验 · 预期报错", "title": "空增益", "origin": "test_bridge.py · test_no_eval", "src": "R", "dst": "C", "edges": [["R", "C", ""]], "error": "增益"}
+}

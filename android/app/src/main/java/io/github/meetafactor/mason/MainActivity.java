@@ -113,6 +113,7 @@ public final class MainActivity extends Activity {
             .replace("<script src=\"colors.js\"></script>", "<script>" + asset("colors.js") + "</script>")
             .replace("<script src=\"sketch.js\"></script>", "<script>" + asset("sketch.js") + "</script>")
             .replace("<script src=\"figure.js\"></script>", "<script>" + asset("figure.js") + "</script>")
+            .replace("<script src=\"library.js\"></script>", "<script>" + asset("library.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -216,34 +217,38 @@ public final class MainActivity extends Activity {
     }
 
     private boolean expanded;
-    // Registered only while the diagram is open, so normal Back still belongs to Android.
+    private boolean libraryVisible;
     private final class DiagramBack implements android.window.OnBackInvokedCallback {
         @Override public void onBackInvoked() { closeDiagram(); }
     }
     private DiagramBack diagramBack;
 
     private void closeDiagram() {
-        if (page != null) page.evaluateJavascript("window.closeDiagram()", null);
+        if (page != null) page.evaluateJavascript(libraryVisible ? "window.closeLibrary()" : "window.closeDiagram()", null);
     }
 
     @Override public void onBackPressed() {
-        if (expanded) closeDiagram();
+        if (expanded || libraryVisible) closeDiagram();
         else super.onBackPressed();
+    }
+
+    private void updateBackHandler() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if ((libraryVisible || expanded) && diagramBack == null) {
+                diagramBack = new DiagramBack();
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, diagramBack);
+            } else if (!libraryVisible && !expanded && diagramBack != null) {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(diagramBack);
+                diagramBack = null;
+            }
+        }
     }
 
     private void expandDiagram(boolean open) {
         if (page == null || expanded == open) return;
         expanded = open;
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (open) {
-                diagramBack = new DiagramBack();
-                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                        android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, diagramBack);
-            } else {
-                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(diagramBack);
-                diagramBack = null;
-            }
-        }
+        updateBackHandler();
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController bars = getWindow().getInsetsController();
             if (bars == null) return;
@@ -568,6 +573,21 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void openUpdates(boolean download) {
             runOnUiThread(() -> openRelease(download));
         }
+        // Separate the named snapshots from the frequently updated working draft.
+        @JavascriptInterface public String modelLibrary() {
+            return getSharedPreferences("models", MODE_PRIVATE).getString("collection", "");
+        }
+        @JavascriptInterface public boolean saveModelLibrary(String json) {
+            if (json == null || json.length() > 4 * 1024 * 1024) return false;
+            return getSharedPreferences("models", MODE_PRIVATE).edit()
+                    .putString("collection", json).commit();
+        }
+        @JavascriptInterface public void libraryOpen(boolean open) {
+            runOnUiThread(() -> {
+                libraryVisible = open;
+                updateBackHandler();
+            });
+        }
         @JavascriptInterface public String restore() { return draft.getString("graph", ""); }
         @JavascriptInterface public void save(String json) {
             if (json.length() <= 32000) draft.edit().putString("graph", json).apply();
@@ -604,7 +624,9 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        libraryVisible = false;
         if (expanded) expandDiagram(false);
+        else updateBackHandler();
         page.removeJavascriptInterface("Mason");
         page.destroy();
         page = null;

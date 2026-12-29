@@ -6,8 +6,8 @@
 
 冷启动时，五个节点依次亮起，正向支路绘出 M，返回支路闭合。动画约 1.2 秒，轻触即可跳过。关闭系统动画或开启减少动态效果时跳过应用内动画。切回应用、旋转屏幕及恢复文件选择流程时不重播。Android 12 及以上的系统启动画面由系统管理。
 
-- 顶栏从左到右依次为语言、主题、检查更新和算例库。更新图标上的橙点表示有新版本。
-- 图上方显示输入输出类型，例如 SISO 或 MIMO。有下拉箭头时点算例名可展开来源，再点收起。
+- 顶栏从左到右依次为语言、主题、检查更新和模型库。更新图标上的橙点表示有新版本。
+- 图上方显示输入输出类型，例如 SISO 或 MIMO。有下拉箭头时点模型名可展开简介，再点收起。
 - 图下方保留画图编辑、导入 CSV 和导出 CSV。点图中箭头或公式可定位支路，点右下角「论文插图」可导出。横屏宽度足够时，左侧显示图，右侧显示编辑区或求解结果。
 
 ## 论文插图 / Export figure / 論文用の図（0.11.0）
@@ -89,18 +89,23 @@ colors:
 
 点击图右上角「全屏」，可以双指缩放、单指拖动，也可以用底部的加减按钮。「适应全图」会重新居中。横竖屏切换遵循系统旋转设置，全屏时旋转会重新适配全图。点「退出」或按系统返回键回到编辑页或求解结果页。
 
-## 离线算例库
+## 离线模型库（0.13.0）
 
-从 0.4.0 起，右上角「算例库」收录 31 个可求解模型和 8 项预期报错的输入测试。可按文件名、节点名或增益搜索，加载后可直接修改支路。算例数据在 [examples.json](app/src/main/assets/examples.json)，来源包括仓库的 5 份 CSV、6 份 Notebook、README、网页示例、历史测试和移动端测试。这里只收录信号流图与传递函数计算。
+点右上角「模型库」。内置 40 个可求解模型，保留原有 31 个，新增并联增益、直流电机调速和 7 个考研真题模型。点分类筛选，点星标收藏，点卡片加载，载入后可撤销一次。卡片上的缩略图用于辨认拓扑，点击进入画布查看完整方向和增益。
+
+- 「基础模型」「经典控制」「多变量系统」「工程应用」按用途分类。可用名称、输入输出类型、节点、增益或原始 CSV 文件名检索。
+- 「考研真题」包含山东大学 2016 年 908、2018 年 847 和南京理工大学 2017、2022、2023 年 873 的信号流图。仅收录按题意建模的支路和端口。可组合搜索院校、年份、科目和题型，例如「南京理工大学 2023 扰动」。
+- 「保存当前模型」将画布布局、节点、支路、端口顺序及复核设置保存到「我的模型」。编辑已存模型后，再点「保存当前模型」可更新或另存为新名称。改名、修改简介和删除都在个人模型的卡片下方。删除前需确认，当前画布保留。
+- 收藏与个人模型仅保存在本机应用数据中。清除数据或卸载会删除它们。导出 CSV 可备份支路和端口，不包含手绘坐标和收藏状态。
+- 内置模型位于 [examples.json](app/src/main/assets/examples.json)。原有 8 项异常输入移至 [invalid_examples.json](tests/invalid_examples.json)，继续在自动化测试中检查。
 
 - 搜索 `load.csv` 可打开双区域负荷频率控制模型。25 条支路，输入为 PL1、PL2、Pref1、Pref2，输出为 w1、w2、P12、ACE1、ACE2。较长矩阵按输出行、输入列显示通道按钮，点选可查看并复制单个通道的 LaTeX，底栏复制完整矩阵。
 - `loop3.ipynb` 读取的是 `ex2.8.csv`，与 `loop3.csv` 的三个互不接触回路分别收录。
 - 当前 `data.csv` 没有扰动节点 D。`control.ipynb` 的扰动模型使用 [8467513 版本的 data.csv](https://github.com/Meeta-factor/mason/blob/8467513/mason/tikz/data.csv)，保留当前 CSV 作为单独算例。
-- 「输入校验」分组用于检查奇异系统等错误提示。历史单元测试来自 [29ee237](https://github.com/Meeta-factor/mason/tree/29ee237/tests)。
 
 ## 检查更新
 
-点顶部算例库左侧的圆形箭头查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
+点顶部模型库左侧的圆形箭头查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
 
 点「在浏览器中下载新版」后，手机浏览器负责下载，用户手动打开 APK 并确认安装。应用不会自动安装或申请安装应用权限。查看发布页也会打开外部浏览器。
 
@@ -132,7 +137,7 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 2. 保留默认模型，点击「求解传递函数」。首次加载 Python 和符号库可能需要几秒。
 3. 确认公式为 `G/(G*H + 1)`，系统行列式为 `G*H + 1`，且 Shannon–Happ 复核一致。
 4. 点「返回编辑」，将第二行增益改为 `10/(s*(s+2))`，第三行改为 `-1`。结果应等价于 `10/(s^2+2*s+10)`。
-5. 从右上角「算例库」载入 test 的 2 × 2 传递矩阵，检查行对应输出、列对应输入，切换通道查看前向通路。可复制纯文本公式或 LaTeX。
+5. 从右上角「模型库」载入「双输入双输出」，检查行对应输出、列对应输入，切换通道查看前向通路。可复制纯文本公式或 LaTeX。
 6. 载入 `ex.csv` 后全屏横放，检查两行并行支路和交叉耦合线。缩放和拖动后旋转手机，检查全图是否重新居中。按系统返回键，检查系统栏是否恢复。
 7. 求解 `load.csv`，选中 T54，再打开全屏、旋转和退出。确认仍在 Pref2 → ACE2 通道。
 
@@ -157,7 +162,7 @@ cd android
 # .\gradlew.bat :app:assembleDebug
 ```
 
-在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Preview（包名 `io.github.meetafactor.mason.preview.parallel.theme`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
+在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver（包名 `io.github.meetafactor.mason.preview.parallel.theme`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
 
 默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
 
@@ -180,6 +185,7 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 ```bash
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
+python3.12 android/tests/library_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/launch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/figure_check.py android/app/build/outputs/apk/debug/app-debug.apk
