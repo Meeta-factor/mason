@@ -42,7 +42,8 @@ function add(row) {
   const line=make('div',$('rows'));
   line.className='grid';
   row.forEach((v,i)=>input(line,v,tr(columnNames[i]),i===2?100:15));
-  const remove=make('button',line,'×');
+  const remove=make('button',line);
+  remove.append($('trash').content.cloneNode(true));
   remove.className='delete';
   remove.setAttribute('aria-label',tr('删除此支路'));
   remove.onclick=()=>{line.remove();change();};
@@ -53,6 +54,7 @@ function read() {
   return {caseId:activeCase,importedFile,...(layout?{layout}:{}),src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
 }
 function load(data) {
+  revealSource(false);
   selectedEdge=-1;
   layout=data.layout||null;
   activeCase=data.caseId||'';
@@ -330,7 +332,7 @@ $('solve').onclick=()=>{
   $('editor').inert=true;
   $('error').hidden=true;
   $('solve').disabled=$('example').disabled=$('importCsv').disabled=true;
-  $('solve').textContent=tr('正在本机求解…');
+  solveLabel(true);
   Mason.solve(JSON.stringify(read()));
 };
 $('editor').oninput=e=>{
@@ -468,6 +470,11 @@ $('applyCsv').onclick=()=>{
   $('csvPanel').close();
   load(data);
 };
+function revealSource(show){
+  $('caseOrigin').hidden=!show;
+  $('modelDetails').setAttribute('aria-expanded',String(show));
+}
+$('modelDetails').onclick=()=>revealSource($('caseOrigin').hidden);
 function labelCase(data) {
   const meta=$('caseInfo'), c=examples[activeCase];
   meta.hidden=!c&&!previous&&!importedFile&&!data.layout;
@@ -476,7 +483,12 @@ function labelCase(data) {
   const edited=c && (data.src!==c.src || data.dst!==c.dst ||
       JSON.stringify(c.edges)!==JSON.stringify(data.edges));
   $('caseName').textContent=(c?c.title:importedFile||(data.layout?tr('自绘信号流图'):tr('空白模型')))+(edited?tr(' · 已编辑'):'');
+  const inputCount=names(data.src).length, outputCount=names(data.dst).length;
+  $('modelKind').textContent=inputCount&&outputCount?
+    (inputCount===1?'S':'M')+'I'+(outputCount===1?'S':'M')+'O':'—';
   $('caseOrigin').textContent=c?(c.error&&!edited?tr('预期报错 · '):'')+c.origin:(importedFile?tr('本地 CSV · 不上传文件'):'');
+  $('modelDetails').disabled=!$('caseOrigin').textContent;
+  if($('modelDetails').disabled) revealSource(false);
 }
 $('example').onclick=()=>{
   $('searchCases').value='';
@@ -496,6 +508,12 @@ load(saved?JSON.parse(saved):{...examples.base,caseId:'base',verify:true});
 document.fonts.ready.then(()=>{if(!$('viewer').open) draw(read());});
 // The update panel cannot navigate the calculator WebView to a remote page.
 const panel=$('updatePanel');
+function setUpdateLabel(available){
+  const label=tr(available?'有新版本':'检查更新');
+  $('updates').setAttribute('aria-label',label);
+  $('updates').title=label;
+}
+setUpdateLabel(false);
 let updateState='idle', updateVersion='';
 window.updateStatus=(state,version)=>{
   updateState=state;
@@ -509,7 +527,7 @@ window.updateStatus=(state,version)=>{
     limited:tr('GitHub 暂时限制了请求次数，请稍后再试。'),
     error:tr('无法连接更新服务，请检查网络后重试。离线求解仍然可用。')
   };
-  $('updates').textContent=available?tr('有新版本'):tr('检查更新');
+  setUpdateLabel(available);
   $('updates').classList.toggle('available',available);
   $('updateMessage').textContent=messages[state];
   $('download').hidden=!available;
@@ -528,10 +546,12 @@ $('installed').textContent='Mason Solver  ·  v'+Mason.version();
 $('autoUpdate').checked=Mason.autoUpdate();
 if($('autoUpdate').checked) Mason.check(false);
 
-function resetSolve(){
-  $('solve').replaceChildren(tr('求解传递函数')+' ');
-  make('span',$('solve'),'→');
+function solveLabel(busy){
+  $('solve').classList.toggle('busy',busy);
+  $('solve').setAttribute('aria-busy',String(busy));
+  $('solve').querySelector('span').textContent=tr(busy?'正在本机求解…':'求解传递函数');
 }
+function resetSolve(){ solveLabel(false); }
 $('language').onclick=()=>languagePanel.showModal();
 $('closeLanguage').onclick=()=>languagePanel.close();
 languagePanel.onchange=event=>{
@@ -545,10 +565,10 @@ languagePanel.onchange=event=>{
     row.querySelectorAll('input').forEach((input,i)=>input.setAttribute('aria-label',tr(columnNames[i])));
     row.querySelector('.delete').setAttribute('aria-label',tr('删除此支路'));
   }
-  if(running) $('solve').textContent=tr('正在本机求解…');
+  if(running) solveLabel(true);
   else resetSolve();
   if(updateState!=='idle') window.updateStatus(updateState,updateVersion);
-  else $('updates').textContent=tr('检查更新');
+  else setUpdateLabel(false);
   if(!$('error').hidden) $('error').textContent=bridgeMessage(lastError);
   $('themeError').hidden=true;
   const data=read();

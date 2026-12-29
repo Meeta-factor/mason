@@ -8,8 +8,8 @@ function nodeRadius(port,normal){
 function drawNode(g,text,x,y,r,name,port){
   const dot=r===dotRadius;
   const circle=svg(g,'circle',{'data-node':name,cx:x,cy:y,r,
-    fill:dot?'var(--on-plot)':port?'#e0fff3':'#144e47',
-    stroke:dot?'var(--on-plot)':'#b1f4df','stroke-width':dot?1:1.6});
+    fill:dot?'var(--on-plot)':port?'var(--port-fill)':'var(--junction)',
+    stroke:dot?'var(--on-plot)':'var(--node-line)','stroke-width':dot?1:1.6});
   if(dot){
     circle.setAttribute('aria-label',name);
     svg(circle,'title',{},name);
@@ -296,7 +296,7 @@ function labelParts(name){
 }
 function nodeText(text,x,y,r,name,port){
   const [base,sub]=labelParts(name);
-  const t=text(x,y+(sub?4:5),base,port?'#103c3a':'white',15);
+  const t=text(x,y+(sub?4:5),base,port?'var(--port-ink)':'var(--junction-ink)',15);
   t.setAttribute('stroke','none');
   t.setAttribute('aria-label',name);
   if(sub) svg(t,'tspan',{dy:4,'font-size':11},sub);

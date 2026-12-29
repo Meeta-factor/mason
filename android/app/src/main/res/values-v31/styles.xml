@@ -1,0 +1,6 @@
+<resources>
+    <style name="MasonTheme" parent="MasonBase">
+        <item name="android:windowSplashScreenBackground">@color/launch_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/signal</item>
+    </style>
+</resources>

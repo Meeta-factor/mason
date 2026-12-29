@@ -12,10 +12,22 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true">
- <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="var(--green)" stroke-width="2.5"/>
- <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
-</svg>Mason Solver</div>
+<div id="launch" aria-hidden="true" hidden>
+ <div class="signature"><svg viewBox="0 0 112 96" aria-hidden="true" class="signal">
+ <path class="returnLine" pathLength="100" d="M98 61C92 89 20 89 14 61"/>
+ <path class="tip" d="M49 80.9 64 74v14Z"/>
+ <path class="wave" pathLength="100" d="M14 61 34 18 56 53 78 18 98 61"/>
+ <g class="points"><circle cx="14" cy="61" r="7"/><circle cx="34" cy="18" r="6.5"/>
+ <circle cx="56" cy="53" r="7"/><circle cx="78" cy="18" r="6.5"/><circle cx="98" cy="61" r="7"/></g>
+</svg><div class="wordmark">Mason <b>Solver</b></div></div>
+</div>
+<header><div class="brand"><div class="appMark"><svg viewBox="0 0 112 96" aria-hidden="true" class="signal">
+ <path class="returnLine" pathLength="100" d="M98 61C92 89 20 89 14 61"/>
+ <path class="tip" d="M49 80.9 64 74v14Z"/>
+ <path class="wave" pathLength="100" d="M14 61 34 18 56 53 78 18 98 61"/>
+ <g class="points"><circle cx="14" cy="61" r="7"/><circle cx="34" cy="18" r="6.5"/>
+ <circle cx="56" cy="53" r="7"/><circle cx="78" cy="18" r="6.5"/><circle cx="98" cy="61" r="7"/></g>
+</svg></div><div class="wordmark">Mason <b>Solver</b></div></div>
 <button id="language" aria-label="选择语言" aria-haspopup="dialog" aria-controls="languagePanel">
  <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true">
   <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
@@ -26,8 +38,8 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
   <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>
  </svg>
 </button>
-<button id="updates" aria-haspopup="dialog">检查更新</button>
-<button class="samples" id="example">算例库 ˅</button></header>
+<button id="updates" aria-haspopup="dialog" aria-label="检查更新"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0-.5 5M12 7.5v5m-2.5-2 2.5 2.6 2.5-2.6"/></svg></button>
+<button class="samples" id="example"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h7v7H3zM14 3.5h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>算例库</button></header>
 <dialog id="languagePanel" aria-labelledby="languageTitle">
  <div class="row"><h2 id="languageTitle">语言</h2><button id="closeLanguage" aria-label="关闭">×</button></div>
  <label><input type="radio" name="language" value="system">跟随系统</label>
@@ -40,7 +52,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <label><input type="radio" name="theme" value="system">跟随系统</label>
  <label><input type="radio" name="theme" value="light">浅色</label>
  <label><input type="radio" name="theme" value="dark">深色</label>
- <button id="importTheme">导入 YAML 样式文件</button>
+ <button id="importTheme"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 14v6h16v-6"/></svg>导入 YAML 样式文件</button>
  <p id="themeError" role="alert" hidden></p>
  <button id="customize" aria-haspopup="dialog">自定义样式 <span id="swatches" aria-hidden="true"></span> ›</button>
 </dialog>
@@ -85,7 +97,12 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 </dialog>
 <main>
 <div id="caseInfo" class="row" hidden>
- <div><strong id="caseName"></strong><small id="caseOrigin"></small></div>
+ <div id="caseMeta">
+  <button id="modelDetails" aria-expanded="false" aria-controls="caseOrigin">
+   <span id="modelKind"></span><strong id="caseName"></strong><svg class="ico" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  <small id="caseOrigin" hidden></small>
+ </div>
  <button id="undoCase">撤销载入</button>
 </div>
 <div id="plotSlot">
@@ -145,8 +162,8 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <dialog id="sketch" aria-label="画图编辑">
  <div class="row sketchHead"><button id="discardSketch">取消</button><strong>画图编辑</strong><button id="applySketch">完成</button></div>
  <div class="row sketchBar">
-  <div><button id="wireMode" aria-pressed="true">连线</button><button id="moveMode" aria-pressed="false">移动</button></div>
-  <button id="undoSketch">撤销</button><button id="clearSketch">清空</button>
+  <div><button id="wireMode" aria-pressed="true"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16a3 3 0 1 0 .01 0M19 2a3 3 0 1 0 .01 0M7 17 17 7"/></svg>连线</button><button id="moveMode" aria-pressed="false"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3"/></svg>移动</button></div>
+  <button id="undoSketch"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h12a6 6 0 0 1 0 12h-4M3 10l6-6M3 10l6 6"/></svg>撤销</button><button id="clearSketch">清空</button>
  </div>
  <div id="pad"><svg id="canvas" role="group" aria-label="信号流图编辑画布"></svg></div>
  <div id="sketchInfo"><div id="sketchStatus" role="status"></div><div id="sketchHelp"></div></div>
@@ -166,20 +183,20 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <div id="editor">
  <div class="fileTools">
  <button id="editGraph" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="7" r="3"/><path d="M7.5 15.3 16.5 8.7M12 8l4.5.7-.8 4.5"/></svg>画图编辑</button>
- <button id="importCsv">导入 CSV</button><button id="exportCsv">导出 CSV</button>
+ <button id="importCsv"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 14v6h16v-6"/></svg>导入 CSV</button><button id="exportCsv"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M4 14v6h16v-6"/></svg>导出 CSV</button>
 </div>
-<div class="ports"><label>输入节点<textarea id="src" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="R"></textarea></label>
- <label>输出节点<textarea id="dst" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="C"></textarea></label></div>
- <div class="row"><h2>支路表</h2><button id="add">＋ 添加支路</button></div>
+<div class="ports"><label><span><svg class="ico" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h13m-5-5 5 5-5 5M20 4v16"/></svg>输入节点</span><textarea id="src" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="R"></textarea></label>
+ <label><span><svg class="ico" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16m4-8h13m-5-5 5 5-5 5"/></svg>输出节点</span><textarea id="dst" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="C"></textarea></label></div>
+ <section id="branches"><div class="row"><h2>支路表</h2><button id="add">＋ 添加支路</button></div>
  <div class="grid labels"><span>起点</span><span>终点</span><span>增益</span></div>
- <div id="rows"></div>
- <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
+ <template id="trash"><svg class="ico" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></template><div id="rows"></div></section>
+ <label class="check verify"><input type="checkbox" id="verify"><span>用 Shannon–Happ 复核</span></label>
  <details><summary>怎么输入模型？</summary>
  点「画图编辑」即可直接绘图。点空白处添加节点，拖动连线，点节点改端口，点支路编辑增益。点「完成」自动填写下方表格，点「导出 CSV」选择保存位置。也可以手动输入，每行填一条有向支路。相同名称表示同一节点。在外观主题的「自定义样式」里可隐藏节点名，支路表仍需填写起点和终点。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>
- <div class="row"><h2 id="title"></h2><button id="copy">复制纯文本</button></div>
+ <div class="row"><h2 id="title"></h2><button id="copy"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8h11v13H9zM5 16H4V3h11v1"/></svg>复制纯文本</button></div>
  <section class="formula"><div id="eq"></div><div id="order"></div>
  <details id="texSource"><summary>查看 LaTeX 源码</summary><pre id="sourceText"></pre></details>
  </section>
@@ -187,7 +204,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <div id="detail"></div>
 </div>
 </main>
-<footer><button id="indexKey" type="button" aria-label="插入下标" hidden>x<sub>2</sub> 下标</button><button id="solve">求解传递函数 <span>→</span></button>
+<footer><button id="indexKey" type="button" aria-label="插入下标" hidden>x<sub>2</sub> 下标</button><button id="solve"><span>求解传递函数</span><svg class="ico" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
  <button id="back" hidden>←　返回编辑</button><button id="latex" hidden>复制 LaTeX</button>
 </footer>
 <dialog id="csvPanel" aria-labelledby="csvTitle">
@@ -207,6 +224,25 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <p>自动检查每 24 小时最多一次。仅向 GitHub 查询版本，不上传模型。下载和安装需手动确认。</p>
  <div class="row"><button id="releases">查看发布页 ↗</button><button id="retry">重新检查</button></div>
 </dialog>
+<script>
+(()=>{
+  const screen=document.getElementById('launch');
+  if(!Mason.animateLaunch?.()) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    Mason.finishLaunch?.();
+    return;
+  }
+  const dismiss=()=>{
+    screen.hidden=true;
+    clearTimeout(failsafe);
+    Mason.finishLaunch?.();
+  };
+  const failsafe=setTimeout(dismiss,1600);
+  screen.addEventListener('click',dismiss);
+  screen.onanimationend=e=>{if(e.target===screen) dismiss();};
+  screen.hidden=false;
+})();
+</script>
 <!-- katex-js -->
 <script src="locale.js"></script>
 <script src="diagram.js"></script>

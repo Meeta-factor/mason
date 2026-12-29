@@ -42,6 +42,9 @@ public final class MainActivity extends Activity {
     private static final int CSV_LIMIT = 256 * 1024;
     private boolean picking;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    // Animate once per process. Restoring a document picker must go straight to the editor.
+    private static final AtomicBoolean FIRST_START = new AtomicBoolean(true);
+    private volatile boolean launching;
     private final AtomicBoolean busy = new AtomicBoolean();
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
     private boolean checking;
@@ -65,6 +68,8 @@ public final class MainActivity extends Activity {
     @SuppressLint({"SetJavaScriptEnabled", "NewApi"})
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        launching = FIRST_START.getAndSet(false) && state == null
+                && android.animation.ValueAnimator.areAnimatorsEnabled();
         draft = getSharedPreferences("draft", MODE_PRIVATE);
         if (state != null) pendingCsv = state.getString("pendingCsv");
         String name = state == null ? null : state.getString("pendingFigure");
@@ -87,6 +92,7 @@ public final class MainActivity extends Activity {
         root.addView(page);
         setContentView(root);
         applyTheme();
+        if (launching) root.postDelayed(this::endLaunch, 3500);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
@@ -122,21 +128,28 @@ public final class MainActivity extends Activity {
     }
 
     private int legacyBarFlags() {
-        int flags = darkTheme() ? 0 :
+        int flags = launching || darkTheme() ? 0 :
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         if (expanded) flags |= View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
         return flags;
     }
 
+    private void endLaunch() {
+        if (!launching) return;
+        launching = false;
+        applyTheme();
+    }
+
     private void applyTheme() {
         if (page == null) return;
-        boolean dark = darkTheme();
-        int paper = dark ? Color.rgb(14, 24, 28) : Color.rgb(245, 247, 250);
+        boolean dark = launching || darkTheme();
+        int paper = launching ? getColor(R.color.launch_navy)
+                : dark ? Color.rgb(14, 18, 28) : Color.rgb(244, 246, 250);
         root.setBackgroundColor(paper);
         page.setBackgroundColor(paper);
         getWindow().setStatusBarColor(paper);
-        getWindow().setNavigationBarColor(dark ? Color.rgb(24, 38, 43) : Color.WHITE);
+        getWindow().setNavigationBarColor(launching ? paper : dark ? Color.rgb(25, 30, 42) : Color.WHITE);
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController bars = getWindow().getInsetsController();
             int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
@@ -502,6 +515,8 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public boolean animateLaunch() { return launching; }
+        @JavascriptInterface public void finishLaunch() { runOnUiThread(MainActivity.this::endLaunch); }
         @JavascriptInterface public String figureFonts() { return asset("outlines.json"); }
         @JavascriptInterface public String figureGlyph(String ch) { return systemGlyph(ch); }
         @JavascriptInterface public void saveFigure(String format, String encoded) {

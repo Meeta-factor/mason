@@ -1,0 +1,9 @@
+<resources>
+    <color name="launch_navy">#141F39</color>
+    <style name="MasonBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_navy</item>
+        <item name="android:statusBarColor">@color/launch_navy</item>
+        <item name="android:navigationBarColor">@color/launch_navy</item>
+    </style>
+    <style name="MasonTheme" parent="MasonBase"/>
+</resources>

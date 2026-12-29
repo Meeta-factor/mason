@@ -2,6 +2,14 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 界面与启动动画（0.12.0）
+
+冷启动时，五个节点依次亮起，正向支路绘出 M，返回支路闭合。动画约 1.2 秒，轻触即可跳过。关闭系统动画或开启减少动态效果时跳过应用内动画。切回应用、旋转屏幕及恢复文件选择流程时不重播。Android 12 及以上的系统启动画面由系统管理。
+
+- 顶栏从左到右依次为语言、主题、检查更新和算例库。更新图标上的橙点表示有新版本。
+- 图上方显示输入输出类型，例如 SISO 或 MIMO。有下拉箭头时点算例名可展开来源，再点收起。
+- 图下方保留画图编辑、导入 CSV 和导出 CSV。点图中箭头或公式可定位支路，点右下角「论文插图」可导出。横屏宽度足够时，左侧显示图，右侧显示编辑区或求解结果。
+
 ## 论文插图 / Export figure / 論文用の図（0.11.0）
 
 在普通视图点信号流图右下角的「论文插图」。选择配色、印刷宽度、公式大小和节点名的显示方式，检查预览，再点「保存插图」选择本机文件位置。预览支持 2× 放大和拖动标注。切换节点名显示方式或公式大小会重新排版，关闭面板会清除微调。图中有选中支路时可勾选「保留高亮」。导出不改动草稿、主题、求解输入或 CSV。
@@ -92,7 +100,7 @@ colors:
 
 ## 检查更新
 
-点顶部「检查更新」查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
+点顶部算例库左侧的圆形箭头查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
 
 点「在浏览器中下载新版」后，手机浏览器负责下载，用户手动打开 APK 并确认安装。应用不会自动安装或申请安装应用权限。查看发布页也会打开外部浏览器。
 
@@ -149,7 +157,7 @@ cd android
 # .\gradlew.bat :app:assembleDebug
 ```
 
-在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Theme Preview（包名 `io.github.meetafactor.mason.preview.parallel.theme`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
+在需要保留旧版且签名不同时，运行 `./gradlew :app:assembleDebug -PmasonPreview`。这会生成可独立安装的 Mason Solver Preview（包名 `io.github.meetafactor.mason.preview.parallel.theme`），使用独立草稿。预览包不作为常规安装包的覆盖更新发布。
 
 默认产物位于 `android/app/build/outputs/apk/debug/app-debug.apk`。在已授权的设备上可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。x86_64 模拟器需单独执行 `./gradlew :app:assembleDebug -PmasonAbi=x86_64`，这会覆写同一输出路径。
 
@@ -172,6 +180,7 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 ```bash
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
+python3.12 android/tests/launch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/figure_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/language_check.py android/app/build/outputs/apk/debug/app-debug.apk
