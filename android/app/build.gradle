@@ -9,8 +9,8 @@ android {
         applicationId 'io.github.meetafactor.mason'
         minSdk 26
         targetSdk 35
-        versionCode 12
-        versionName '0.10.0'
+        versionCode 13
+        versionName '0.11.0'
         // Optional parallel install for test builds signed with a different key.
         def preview = project.hasProperty('masonPreview')
         if (preview) applicationIdSuffix '.preview.parallel.theme'
@@ -51,10 +51,12 @@ configurations { katexWeb }
 dependencies {
     katexWeb('org.webjars.npm:katex:0.18.11') { transitive = false }
 }
+apply from: 'figure-fonts.gradle'
 def texDir = layout.buildDirectory.dir('generated/texAssets')
 def katexJar = configurations.katexWeb
 def bundleKatex = tasks.register('bundleKatex') {
     inputs.files(katexJar)
+    inputs.file("figure-fonts.gradle")
     outputs.dir(texDir)
     doLast {
         def dest = texDir.get().asFile
@@ -73,6 +75,7 @@ def bundleKatex = tasks.register('bundleKatex') {
         new File(dest,'katex.css').setText(css,'UTF-8')
         new File(dest,'katex.js').bytes = read('dist/katex.min.js').bytes
         new File(dest,'KaTeX-LICENSE.txt').bytes = read('LICENSE').bytes
+        project.writeFigureFonts(dest,read)
     }
 }
 android.sourceSets.main.assets.srcDir(texDir)

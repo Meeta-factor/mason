@@ -96,13 +96,52 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
   <button id="collapse" aria-label="退出全屏">×　退出</button>
  </div>
  <div class="track" id="track"><svg id="graph" role="group" aria-label="信号流图"></svg></div>
- <div class="legend"><span>正向支路</span><span>返回支路</span><small id="hint">随输入更新</small></div>
+ <div class="legend"><span>正向支路</span><span>返回支路</span><small id="hint">随输入更新</small>
+ <button id="openPaper" aria-haspopup="dialog" aria-controls="paper">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8v12h16V8M12 15V3M7 8l5-5 5 5"/></svg>论文插图
+ </button></div>
  <div id="zoomBar">
   <button id="minus" aria-label="缩小">−</button><output id="scale"></output><button id="plus" aria-label="放大">＋</button>
   <button id="fit">适应全图</button>
  </div>
 </section>
 </div>
+<dialog id="paper" aria-labelledby="paperTitle">
+ <div class="row"><h2 id="paperTitle">论文插图</h2><button id="paperClose" aria-label="关闭">×</button></div>
+ <div id="paperStage"><div id="paperArt"></div></div>
+ <div id="paperInfo" class="row"><output id="paperStats"></output><button id="paperZoom" aria-label="放大">2×</button></div>
+ <div class="row" id="paperTips"><span>拖动公式或节点名微调位置</span><button id="paperReset" disabled>重置标注</button></div>
+ <div class="paperOptions">
+  <div class="inks" role="group" aria-label="印刷配色">
+   <button data-ink="marine" aria-pressed="true" style="--a:#125873;--b:#b34b26">海蓝赤铜</button>
+   <button data-ink="mono" aria-pressed="false" style="--a:#000000;--b:#000000">纯黑</button>
+   <button data-ink="jade" aria-pressed="false" style="--a:#00695c;--b:#694789">松绿藤紫</button>
+  </div>
+  <label>文件格式<select id="paperFormat">
+    <option value="pdf">PDF · 矢量</option><option value="svg">SVG · 矢量</option>
+    <option value="png">PNG · 位图</option>
+  </select></label>
+  <label>印刷宽度<select id="paperWidth">
+    <option value="85">单栏 · 85 mm</option><option value="120">中幅 · 120 mm</option>
+    <option value="180">双栏 · 180 mm</option>
+  </select></label>
+  <label id="dpiRow" hidden>分辨率<select id="paperDpi">
+    <option value="300">300 dpi</option><option value="600" selected>600 dpi</option>
+  </select></label>
+  <label>节点名称<select id="paperNodes">
+    <option value="all">全部显示</option><option value="ports">仅输入输出</option><option value="none">全部隐藏</option>
+  </select></label>
+  <label>公式大小<select id="paperSize">
+    <option value="14">紧凑</option><option value="18" selected>标准</option><option value="22">大号</option>
+  </select></label>
+  <div class="paperChecks">
+   <label><input type="checkbox" id="paperAlpha">透明背景</label>
+   <label id="paperMarkRow"><input type="checkbox" id="paperMark">保留高亮</label>
+  </div>
+ </div>
+ <p id="paperNote" role="status"></p>
+ <button id="paperSave">保存插图</button>
+</dialog>
 <dialog id="sketch" aria-label="画图编辑">
  <div class="row sketchHead"><button id="discardSketch">取消</button><strong>画图编辑</strong><button id="applySketch">完成</button></div>
  <div class="row sketchBar">
@@ -174,4 +213,5 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <script src="colors.js"></script>
 <script src="sketch.js"></script>
 <script src="app.js"></script>
+<script src="figure.js"></script>
 </body></html>

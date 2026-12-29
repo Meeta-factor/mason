@@ -198,6 +198,7 @@ function installViewer(){
     if(!dialog.open){
       const scale=Math.min(1,Math.max(.76,available/w),300/h);
       size(w*scale,h*scale);
+      $('hint').classList.toggle('canScroll',w*scale>available+1);
       $('hint').textContent=w*scale>available+1?tr('左右滑动查看'):tr('随输入更新');
       return;
     }
@@ -323,7 +324,7 @@ function gainTex(raw){
   const source=normalizeIndices(raw).replaceAll('−','-').replaceAll('×','*');
   if(source.length>100) throw Error('gain length');
   const tokens=source.match(/[A-Za-z][A-Za-z0-9_]*|\d+(?:\.\d*)?|\.\d+|\*\*|[^\s]/g)||[];
-  const greek=new Set('alpha beta gamma delta epsilon theta lambda mu nu xi pi rho sigma tau phi chi psi omega Delta Gamma Omega Phi Sigma Theta'.split(' '));
+  const greek=new Set('alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi chi psi omega Delta Gamma Lambda Xi Pi Sigma Upsilon Phi Psi Omega Theta'.split(' '));
   let i=0;
   function expression(min=0){
     const token=tokens[i++];

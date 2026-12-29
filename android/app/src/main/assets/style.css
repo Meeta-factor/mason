@@ -301,3 +301,51 @@ html:lang(en) #colorTargets button {font-size:12px}
  .plot .row {padding-inline:10px;gap:7px}
 }
 @media(orientation:landscape){header {min-height:50px}}
+
+/* Figure proof and print settings */
+#openPaper {display:flex;align-items:center;gap:5px;min-height:38px;margin-left:auto;color:inherit;font-size:12px}
+#viewer #openPaper {display:none}
+#plotSlot .legend {flex-wrap:wrap;row-gap:0}
+@media(max-width:510px){
+ #plotSlot #hint {display:none}
+ #plotSlot #hint.canScroll {display:block;order:1;text-align:center;width:100%;margin:0 0 5px}
+}
+#plotSlot .legend {padding-top:0;margin-bottom:-5px}
+#paper {width:min(94%,510px);max-height:94vh;overflow:auto;padding:6px 17px 16px;
+ border:0;border-radius:20px;color:var(--ink);background:var(--surface)}
+#paper::backdrop {background:#061f23b8}
+#paperClose {width:42px;font-size:25px;padding:0;margin-right:-10px;color:var(--muted)}
+#paperStage {overflow:auto;max-height:33vh;border:1px solid var(--line);border-radius:12px;
+ background:repeating-conic-gradient(#f1f3f5 0 25%,#fff 0 50%) 0/16px 16px}
+#paperArt {display:flex;align-items:center;justify-content:center;min-height:130px}
+#paperArt svg {display:block;width:100%;height:auto;max-height:31vh}
+#paperArt.zoom {width:200%}
+#paperArt.zoom svg {max-height:none}
+#paperInfo {font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#paperZoom {min-height:36px;width:44px;padding:2px}
+.inks {display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:1px 0 9px}
+.inks button {border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:12px;padding:8px 2px}
+.inks button:before {content:'';display:block;height:5px;width:39px;border-radius:2px;margin:1px auto 6px;
+ background:linear-gradient(90deg,var(--a) 47%,transparent 47% 53%,var(--b) 53%)}
+.inks button[aria-pressed=true] {border-color:var(--green);background:var(--tint)}
+.paperOptions>label,.paperChecks {display:flex;align-items:center;justify-content:space-between;
+ gap:8px;min-height:45px;font-size:14px}
+.paperOptions select {background:var(--paper);color:var(--ink);border-radius:9px;padding:8px 7px;width:56%}
+.paperChecks {flex-wrap:wrap}
+.paperChecks label {display:flex;align-items:center;gap:6px;min-height:38px}
+.paperChecks input {width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#paperNote {color:var(--green);font-size:13px;margin:3px 0 9px}
+#paperNote.problem {color:var(--error)}
+#paperSave {width:100%;border-radius:12px;background:var(--accent);color:var(--on-green);min-height:46px}
+#paperSave:disabled {opacity:.6}
+@media(max-width:360px){
+ #plotSlot .legend {gap:7px;padding-inline:10px}
+ #paper {padding-inline:12px}
+ .paperOptions>label,.paperChecks {font-size:13px}
+}
+
+#paperTips {color:var(--muted);font-size:12px;margin:-4px 0 4px;gap:8px}
+#paperReset {min-height:34px;padding:4px 0;flex:none}
+#paperReset:disabled {opacity:.5}
+#paperArt [data-handle] {touch-action:none;cursor:move;user-select:none}
+#paperArt {user-select:none}

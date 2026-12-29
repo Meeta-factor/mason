@@ -35,6 +35,8 @@ public final class MainActivity extends Activity {
     private static final int OPEN_CSV = 72;
     private static final int OPEN_THEME = 73;
     private static final int SAVE_CSV = 74;
+    private static final int SAVE_FIGURE = 75;
+    private File pendingFigure;
     private String pendingCsv;
     private static final int THEME_LIMIT = 16 * 1024;
     private static final int CSV_LIMIT = 256 * 1024;
@@ -65,7 +67,10 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         draft = getSharedPreferences("draft", MODE_PRIVATE);
         if (state != null) pendingCsv = state.getString("pendingCsv");
-        picking = pendingCsv != null;
+        String name = state == null ? null : state.getString("pendingFigure");
+        if (name != null && name.matches("mason-figure-[0-9]+[.]tmp"))
+            pendingFigure = new File(getCacheDir(), name);
+        picking = pendingCsv != null || pendingFigure != null;
         root = new FrameLayout(this);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -101,6 +106,7 @@ public final class MainActivity extends Activity {
             .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
             .replace("<script src=\"colors.js\"></script>", "<script>" + asset("colors.js") + "</script>")
             .replace("<script src=\"sketch.js\"></script>", "<script>" + asset("sketch.js") + "</script>")
+            .replace("<script src=\"figure.js\"></script>", "<script>" + asset("figure.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -269,6 +275,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        if (pendingFigure != null) state.putString("pendingFigure", pendingFigure.getName());
         if (pendingCsv != null) state.putString("pendingCsv", pendingCsv);
     }
 
@@ -322,6 +329,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE_FIGURE) {
+            if (result == RESULT_OK && data != null && data.getData() != null)
+                writeFigure(data.getData());
+            else figureDone("cancel");
+            return;
+        }
         if (request == SAVE_CSV) {
             String csv = pendingCsv;
             if (result != RESULT_OK || data == null || data.getData() == null || csv == null) {
@@ -382,6 +395,102 @@ public final class MainActivity extends Activity {
         });
     }
 
+    // User-selected document destinations only. Keep the large payload out
+    // of savedInstanceState so a system picker cannot overflow the Binder limit.
+    private void figureDone(String state) {
+        runOnUiThread(() -> {
+            if (pendingFigure != null) pendingFigure.delete();
+            pendingFigure = null;
+            picking = false;
+            notifyFigure(state);
+        });
+    }
+
+    private void notifyFigure(String state) {
+        if (page != null) page.evaluateJavascript(
+                "window.figureFinished(" + JSONObject.quote(state) + ")", null);
+    }
+
+    private void saveFigureDocument(String format, String encoded) {
+        if (page == null) return;
+        if (picking || busy.get() || encoded == null || encoded.length() > 16 * 1024 * 1024) {
+            notifyFigure("error");
+            return;
+        }
+        final String mime;
+        if ("svg".equals(format)) mime = "image/svg+xml";
+        else if ("png".equals(format)) mime = "image/png";
+        else if ("pdf".equals(format)) mime = "application/pdf";
+        else { notifyFigure("error"); return; }
+        picking = true;
+        WORKER.execute(() -> {
+            File file = null;
+            try {
+                file = File.createTempFile("mason-figure-", ".tmp", getCacheDir());
+                try (OutputStream out = new FileOutputStream(file)) {
+                    out.write(Base64.decode(encoded, Base64.NO_WRAP));
+                }
+                final File ready = file;
+                runOnUiThread(() -> {
+                    if (page == null || isFinishing() || isDestroyed()) {
+                        ready.delete();
+                        return;
+                    }
+                    pendingFigure = ready;
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
+                                .putExtra(Intent.EXTRA_TITLE, "Mason-Figure." + format), SAVE_FIGURE);
+                    } catch (RuntimeException e) {
+                        figureDone("error");
+                    }
+                });
+            } catch (IOException | RuntimeException e) {
+                if (file != null) file.delete();
+                figureDone("error");
+            }
+        });
+    }
+
+    private void writeFigure(Uri target) {
+        final File source = pendingFigure;
+        if (source == null) { figureDone("error"); return; }
+        WORKER.execute(() -> {
+            try (InputStream in = new FileInputStream(source);
+                 OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                if (out == null) throw new IOException();
+                byte[] buffer = new byte[16384];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            } catch (IOException | RuntimeException ex) {
+                figureDone("error");
+                return;
+            }
+            figureDone("saved");
+        });
+    }
+
+    // Android supplies outlines for CJK node names missing from the math fonts.
+    private static String systemGlyph(String text) {
+        if (text == null || text.length() != 1) return "[]";
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setTextSize(1000);
+        if (!paint.hasGlyph(text)) return "[]";
+        android.graphics.Path path = new android.graphics.Path();
+        paint.getTextPath(text, 0, 1, 0, 0, path);
+        if (path.isEmpty()) return "[]";
+        float[] points = path.approximate(0.6f);
+        StringBuilder ops = new StringBuilder("[");
+        for (int i = 0; i < points.length; i += 3) {
+            boolean move = i == 0 || points[i] == points[i - 3];
+            if (i != 0) ops.append(',');
+            ops.append(move ? "[\"M\"," : "[\"L\",")
+                    .append(Math.round(points[i+1])).append(',')
+                    .append(Math.round(points[i+2])).append(']');
+        }
+        return ops.append(']').toString();
+    }
+
     private String systemLanguage() {
         return getResources().getConfiguration().getLocales().get(0).getLanguage();
     }
@@ -393,6 +502,12 @@ public final class MainActivity extends Activity {
     }
 
     private final class Local {
+        @JavascriptInterface public String figureFonts() { return asset("outlines.json"); }
+        @JavascriptInterface public String figureGlyph(String ch) { return systemGlyph(ch); }
+        @JavascriptInterface public void saveFigure(String format, String encoded) {
+            runOnUiThread(() -> saveFigureDocument(format, encoded));
+        }
+
         @JavascriptInterface public String language() { return draft.getString("language", "system"); }
         @JavascriptInterface public String systemLanguage() { return MainActivity.this.systemLanguage(); }
         @JavascriptInterface public void setLanguage(String mode) {

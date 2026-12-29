@@ -2,6 +2,16 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 论文插图 / Export figure / 論文用の図（0.11.0）
+
+在普通视图点信号流图右下角的「论文插图」。选择配色、印刷宽度、公式大小和节点名的显示方式，检查预览，再点「保存插图」选择本机文件位置。预览支持 2× 放大和拖动标注。切换节点名显示方式或公式大小会重新排版，关闭面板会清除微调。图中有选中支路时可勾选「保留高亮」。导出不改动草稿、主题、求解输入或 CSV。
+
+- PDF 适合 LaTeX 的 `\includegraphics`，单页尺寸以毫米设定。纯黑方案使用灰度绘图指令。
+- SVG 按支路、箭头、增益和节点拆分路径，便于在矢量软件中调整。SVG 和 PDF 都将公式转为轮廓，无法直接作为文字编辑。无需安装 KaTeX 字体。
+- PNG 支持 300 或 600 dpi，写入物理像素密度。为控制内存，位图上限为 1400 万像素，高度上限为 8192 像素。文件过大时可减小宽度或选用矢量格式。
+
+印刷宽度预设为 85、120、180 mm，请按目标期刊调整。密集交叉图要检查标注归属及最终字号。导出沿用当前节点位置，图中增益无需先求解。绘图预览不会检查模型数学有效性。KaTeX 字形在构建时由 JDK 提取，中文及日文节点使用设备字体轮廓。
+
 ## 语言 / Language / 言語（0.10.0）
 
 点击顶部地球图标，选择「跟随系统」、简体中文、English 或日本語。默认跟随系统，其他系统语言使用英文。设置保存在本机，切换时保留模型、选中的支路及求解通道。
@@ -163,6 +173,7 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/figure_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/language_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/sketch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 ```

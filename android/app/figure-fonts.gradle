@@ -1,0 +1,37 @@
+// Extract outlines from the same offline KaTeX fonts as the WebView. This
+// runs on the build JDK only. Coordinates are in thousandths of an em.
+import java.awt.Font
+import java.awt.font.FontRenderContext
+import java.awt.geom.AffineTransform
+import groovy.json.JsonOutput
+
+ext.writeFigureFonts = { File destination, Closure read ->
+    def frc = new FontRenderContext(new AffineTransform(), true, true)
+    def fonts = [:]
+    def faces = ['Main-Regular','Math-Italic','Main-Italic',
+                 'Size1-Regular','Size2-Regular','Size3-Regular','Size4-Regular']
+    def alphabet = (33..126) + (0x391..0x3c9) + [0x3f5,0x3d5,0x3d1,0x3f1,0x2212,0x22c5,0x131,0x237,0x23a1,0x23a2,0x23a3]
+    faces.each { face ->
+        def font = Font.createFont(Font.TRUETYPE_FONT,read("dist/fonts/KaTeX_${face}.ttf")).deriveFont(1000f)
+        def glyphs = [:]
+        alphabet.findAll { font.canDisplay(it as int) }.each { value ->
+            def ch = new String(Character.toChars(value))
+            def outline = font.createGlyphVector(frc,ch).getOutline()
+            def iterator = outline.getPathIterator(null)
+            def coords = new double[6]
+            def commands = []
+            while (!iterator.isDone()) {
+                int kind = iterator.currentSegment(coords)
+                def op = ['M','L','Q','C','Z'][kind]
+                def count = [2,2,4,6,0][kind]
+                def segment = [op]
+                for (int i=0; i<count; i++) segment << Math.round(coords[i])
+                commands << segment
+                iterator.next()
+            }
+            if (commands) glyphs[ch] = commands
+        }
+        fonts[face] = glyphs
+    }
+    new File(destination,'outlines.json').setText(JsonOutput.toJson(fonts),'UTF-8')
+}
