@@ -183,8 +183,6 @@ header button,.brand {white-space:nowrap}
 .nodeName sub,#indexKey sub {font-size:.76em;vertical-align:baseline;position:relative;bottom:-.28em;line-height:0}
 #indexKey {flex:0 0 86px;background:var(--tint);color:var(--green);touch-action:manipulation}
 
-.editorActions {gap:12px}
-#importCsv {background:var(--tint);border-radius:9px;padding:5px 10px;font-size:14px}
 #csvPanel {width:min(94%,510px);max-height:88vh;overflow:auto;padding:12px 18px;border:0;border-radius:18px;color:var(--ink)}
 #csvPanel::backdrop {background:#061f23a8}
 #csvPanel p {font-size:13px;overflow-wrap:anywhere;color:var(--muted)}
@@ -223,3 +221,43 @@ header button,.brand {white-space:nowrap}
 #colorMessage {font-size:13px;color:var(--muted);margin:4px 0 10px}
 #saveColors {min-width:46%;border-radius:11px;background:var(--accent);color:var(--on-green)}
 #saveColors:disabled {opacity:.5}
+
+.fileTools {display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:12px}
+.fileTools button {background:var(--tint);min-height:44px;font-size:14px;border-radius:11px;flex:1;padding:5px 0}
+#editGraph,#applySketch,#saveItem {background:var(--accent);color:var(--on-green);border-radius:11px}
+#editGraph {display:flex;gap:6px;justify-content:center;align-items:center;flex:1.35}
+#sketch {inset:0;margin:0;border:0;width:100%;max-width:none;height:100%;max-height:none;padding:0}
+#sketch[open] {display:flex;flex-direction:column;overflow:hidden}
+.sketchHead,.sketchBar {padding:6px 14px;flex:none}
+.sketchHead {font-size:17px;border-bottom:1px solid var(--line)}
+.sketchHead button {width:68px;font-size:15px}
+.sketchBar>div {background:var(--paper);display:flex;border-radius:11px;padding:3px}
+.sketchBar button {padding:6px 14px;border-radius:9px;min-height:39px}
+.sketchBar button[aria-pressed=true] {background:var(--tint);box-shadow:0 1px 3px #0002}
+.sketchBar button[aria-pressed=false],#discardSketch {color:var(--muted)}
+.sketchBar button:disabled {opacity:.38}
+#removeItem,#clearSketch {color:var(--error)}
+#pad {position:relative;flex:1;min-height:0;overflow:auto;touch-action:none;background:var(--plot);color:var(--on-plot);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#canvas {display:block;background-image:radial-gradient(color-mix(in srgb,currentColor 30%,transparent) .8px,transparent 1px);background-size:24px 24px;background-position:-12px -12px}
+#canvas text {pointer-events:none}
+#canvas .branch {pointer-events:stroke}
+#canvas .target {stroke:var(--highlight);stroke-width:4}
+#sketchInfo {padding:12px 16px;line-height:1.7;font-size:14px}
+#sketchStatus {color:var(--green);font-weight:600;overflow:auto;white-space:nowrap}
+#sketchHelp {color:var(--muted);font-size:13px;min-height:3.4em}
+#inspector {width:min(92%,380px);max-height:93%;padding:12px 18px 16px;border-radius:19px;border:0}
+#inspector::backdrop {background:#061f2399}
+#dismissInspect {font-size:24px;min-width:42px}
+#inspectTitle {overflow-wrap:anywhere}
+#inspector input,#portRole {display:block;width:100%;margin-top:6px}
+#portRole,#quickGain button {background:var(--tint);padding:9px;border-radius:10px}
+#quickGain {display:flex;gap:6px;margin-top:10px}
+#quickGain button {flex:1;font-size:14px;white-space:nowrap}
+#inspectError {font-size:13px;color:var(--error)}
+#saveItem {width:46%;margin-left:auto}
+#removeItem[hidden]+#saveItem {width:100%}
+@media(max-height:480px){
+ .sketchHead,.sketchBar {padding:2px 12px}
+ #sketchInfo {padding:5px 12px}
+ #sketchHelp {display:none}
+}

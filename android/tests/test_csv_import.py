@@ -62,3 +62,33 @@ class CsvImportTests(unittest.TestCase):
         for raw in cases:
             with self.subTest(raw=raw[:55]):
                 self.assertIn('error', parse(raw))
+
+
+class CsvExportTests(unittest.TestCase):
+    def export(self, edges, src='R', dst='C'):
+        from bridge import export_csv
+        return json.loads(export_csv(json.dumps(dict(edges=edges, src=src, dst=dst))))
+
+    def test_physical_rows_and_feedback_ports(self):
+        edges = [['R','C','G1'], ['R','C','G2'], ['C','R','-H']]
+        text = self.export(edges)['csv']
+        parsed = parse(text.encode())
+        self.assertEqual((parsed['edges'], parsed['src'], parsed['dst']), (edges,'R','C'))
+        self.assertEqual(len(list(csv.DictReader(text.splitlines()))), 3)
+        self.assertEqual(run(edges)['text'], run(parsed['edges'],parsed['src'],parsed['dst'])['text'])
+
+    def test_explicit_matrix_order_and_unicode(self):
+        edges = [['输入1','输出1','1/(s+1)'],['输入2','输出2','G_2'],['输出2','输入2','-H']]
+        text = self.export(edges,'输入2,输入1','输出1,输出2')['csv']
+        self.assertIn('"输入2,输入1"', text)
+        data = parse(text.encode())
+        self.assertEqual((data['edges'], data['src'], data['dst']), (edges,'输入2,输入1','输出1,输出2'))
+
+    def test_invalid_exports_and_port_metadata(self):
+        for rows in ([], [['R','C','']], [['R','C','=2+2']], [['R','C','A,3']],
+                     [['R','C','G']]*33, [['R','x','1']]):
+            self.assertIn('error', self.export(rows))
+        for text in ('start,end,gain,mason_inputs\nR,C,G,R\n',
+                     'start,end,gain,mason_inputs,mason_outputs\nR,C,G,R,R\n',
+                     'start,end,gain,mason_inputs,mason_outputs\nR,C,G,X,C\n'):
+            self.assertIn('error', parse(text.encode()))

@@ -34,6 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MainActivity extends Activity {
     private static final int OPEN_CSV = 72;
     private static final int OPEN_THEME = 73;
+    private static final int SAVE_CSV = 74;
+    private String pendingCsv;
     private static final int THEME_LIMIT = 16 * 1024;
     private static final int CSV_LIMIT = 256 * 1024;
     private boolean picking;
@@ -62,6 +64,8 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         draft = getSharedPreferences("draft", MODE_PRIVATE);
+        if (state != null) pendingCsv = state.getString("pendingCsv");
+        picking = pendingCsv != null;
         root = new FrameLayout(this);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -95,6 +99,7 @@ public final class MainActivity extends Activity {
             .replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + asset("style.css") + "</style>")
             .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
             .replace("<script src=\"colors.js\"></script>", "<script>" + asset("colors.js") + "</script>")
+            .replace("<script src=\"sketch.js\"></script>", "<script>" + asset("sketch.js") + "</script>")
             .replace("<script src=\"app.js\"></script>", "<script>" + asset("app.js") + "</script>");
         page.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -261,8 +266,77 @@ public final class MainActivity extends Activity {
         });
     }
 
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (pendingCsv != null) state.putString("pendingCsv", pendingCsv);
+    }
+
+    private void exportResult(String message) {
+        runOnUiThread(() -> {
+            pendingCsv = null;
+            picking = false;
+            if (page != null) {
+                page.evaluateJavascript("window.exportFinished && window.exportFinished()", null);
+                if (!message.isEmpty()) Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void createCsv(String model) {
+        if (picking || busy.get()) {
+            if (page != null) page.evaluateJavascript("window.exportFinished()", null);
+            return;
+        }
+        picking = true;
+        WORKER.execute(() -> {
+            try {
+                if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
+                JSONObject result = new JSONObject(Python.getInstance().getModule("bridge")
+                        .callAttr("export_csv", model).toString());
+                if (result.has("error")) {
+                    exportResult(result.getString("error"));
+                    return;
+                }
+                String csv = result.getString("csv");
+                runOnUiThread(() -> {
+                    if (page == null) return;
+                    pendingCsv = csv;
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv")
+                                .putExtra(Intent.EXTRA_TITLE, "Mason.csv"), SAVE_CSV);
+                    } catch (RuntimeException ex) {
+                        exportResult("无法打开系统保存窗口");
+                    }
+                });
+            } catch (org.json.JSONException | RuntimeException | LinkageError ex) {
+                exportResult("生成 CSV 失败，" + ex.getMessage());
+            }
+        });
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == SAVE_CSV) {
+            String csv = pendingCsv;
+            if (result != RESULT_OK || data == null || data.getData() == null || csv == null) {
+                exportResult("");
+                return;
+            }
+            Uri destination = data.getData();
+            WORKER.execute(() -> {
+                try {
+                    try (OutputStream stream = getContentResolver().openOutputStream(destination, "wt")) {
+                        if (stream == null) throw new IOException("无法写入目标文件");
+                        stream.write(csv.getBytes(StandardCharsets.UTF_8));
+                    }
+                    exportResult("已导出 CSV");
+                } catch (IOException | RuntimeException ex) {
+                    exportResult("保存 CSV 失败，" + ex.getMessage());
+                }
+            });
+            return;
+        }
         if (request != OPEN_CSV && request != OPEN_THEME) return;
         boolean theme = request == OPEN_THEME;
         int limit = theme ? THEME_LIMIT : CSV_LIMIT;
@@ -318,6 +392,9 @@ public final class MainActivity extends Activity {
             runOnUiThread(MainActivity.this::applyTheme);
         }
 
+        @JavascriptInterface public void exportCsv(String model) {
+            runOnUiThread(() -> createCsv(model));
+        }
         @JavascriptInterface public void chooseCsv() {
             runOnUiThread(() -> chooseDocument(OPEN_CSV));
         }

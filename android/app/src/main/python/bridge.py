@@ -226,6 +226,33 @@ def solve(payload):
 CSV_LIMIT = 256 * 1024
 
 
+def export_csv(payload):
+    """Keep physical row order. A feedback graph cannot recover its ports from degree."""
+    try:
+        data = json.loads(payload)
+        rows = data["edges"]
+        if not 1 <= len(rows) <= 32:
+            raise ValueError("请先添加 1 至 32 条支路")
+        out = io.StringIO(newline="")
+        writer = csv.writer(out)
+        writer.writerow(["start", "end", "gain", "mason_inputs", "mason_outputs"])
+        for i, row in enumerate(rows):
+            u, v, raw = (s.strip() for s in row)
+            if not (u and v and raw):
+                raise ValueError(f"第 {i+1} 行支路尚未填写完整")
+            writer.writerow([u, v, raw, data["src"] if i == 0 else "", data["dst"] if i == 0 else ""])
+        text = out.getvalue()
+        # Reuse input validation. Never create a file we cannot open again.
+        ports(data["src"])
+        ports(data["dst"])
+        checked = json.loads(import_csv(base64.b64encode(text.encode())))
+        if "error" in checked:
+            raise ValueError(checked["error"])
+        return json.dumps({"csv": text}, ensure_ascii=False)
+    except (KeyError, ValueError, TypeError, AttributeError, csv.Error) as exc:
+        return json.dumps({"error": str(exc)}, ensure_ascii=False)
+
+
 def import_csv(payload):
     """Decode a user-selected document locally and validate without replacing a draft."""
     try:
@@ -254,6 +281,10 @@ def import_csv(payload):
             if len(matches) != 1:
                 raise ValueError("表头必须各有一个起点、终点、增益列（start,end,gain）")
             indices.append(matches[0])
+        port_cols = ("mason_inputs", "mason_outputs")
+        tagged = any(key in header for key in port_cols)
+        if tagged and any(header.count(key) != 1 for key in port_cols):
+            raise ValueError("CSV 端口列不完整或重复")
         graph, edges, spellings = nx.DiGraph(), [], {}
         for row in rows:
             line = rows.line_num
@@ -263,6 +294,12 @@ def import_csv(payload):
                 raise ValueError(f"CSV 第 {line} 行列数与表头不一致")
             if len(edges) >= 32:
                 raise ValueError("最多导入 32 条支路")
+            if tagged:
+                fields = [row[header.index(k)].strip() for k in port_cols]
+                if not edges:
+                    inputs, outputs = map(ports, fields)
+                elif any(fields):
+                    raise ValueError("CSV 端口只应填写在首条支路")
             u, v, value = (row[i].strip() for i in indices)
             a, b = normalize_indices(u), normalize_indices(v)
             if len(u) > 15 or len(v) > 15 or not NODE.fullmatch(a) or not NODE.fullmatch(b):
@@ -279,6 +316,11 @@ def import_csv(payload):
             raise ValueError("CSV 没有支路")
         sources = [n for n in graph if graph.in_degree(n) == 0]
         sinks = [n for n in graph if graph.out_degree(n) == 0]
+        # Explicit order takes precedence over degree, even in closed loops.
+        if tagged:
+            if set(inputs) & set(outputs) or not set(inputs + outputs) <= set(graph):
+                raise ValueError("CSV 输入输出须为不同的已有节点")
+            sources, sinks = inputs, outputs
         # Feedback outputs may have outgoing edges. Do not silently choose them.
         return json.dumps(dict(edges=edges, nodes=list(spellings.values()),
                                src=','.join(spellings[n] for n in sources) if len(sources) <= 5 else '',

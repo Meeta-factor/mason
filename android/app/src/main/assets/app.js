@@ -1,5 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
+let layout=null;
 let answer, running=false, csvPending=false, csvData=null, csvName='';
 const themePanel=$('themePanel');
 window.syncTheme=()=>{
@@ -48,10 +49,11 @@ function add(row) {
 }
 function read() {
   const edges=Array.from($('rows').children,line=>Array.from(line.querySelectorAll('input'),i=>i.value));
-  return {caseId:activeCase,importedFile,src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
+  return {caseId:activeCase,importedFile,...(layout?{layout}:{}),src:names($('src').value).join(','),dst:names($('dst').value).join(','),verify:$('verify').checked,edges};
 }
 function load(data) {
   selectedEdge=-1;
+  layout=data.layout||null;
   activeCase=data.caseId||'';
   importedFile=data.importedFile||'';
   $('track').scrollLeft=0;
@@ -70,6 +72,10 @@ function show(result) {
 function change() {
   selectedEdge=-1;
   const data=read();
+  if(layout && !matchesLayout(layout,data.edges)){
+    layout=null;
+    delete data.layout;
+  }
   for(const id of ['src','dst']) $(id).rows=Math.min(5,$(id).value.split('\n').length);
   labelCase(data);
   $('add').disabled=data.edges.length>=32;
@@ -102,6 +108,13 @@ function draw(data) {
   const nodes=[...new Set([...first,...all.filter(n=>!last.includes(n)),...last])].filter(n=>all.includes(n));
   const g=$('graph');
   g.replaceChildren();
+  if(data.layout){
+    $('count').textContent=data.layout.nodes.length+' 节点 · '+edges.length+' 支路';
+    renderSketch(g,data.layout.nodes,edges,first,last,false);
+    highlightEdge(selectedEdge);
+    resizeDiagram();
+    return;
+  }
   $('count').textContent=nodes.length+' 节点 · '+edges.length+' 支路';
   const metrics=measureGains(edges);
   const sizes=[...metrics.values()];
@@ -305,7 +318,7 @@ window.receive=a=>{
   else render(a);
 };
 $('solve').onclick=()=>{
-  if(running || csvPending) return;
+  if(running || csvPending || !connectedDraft()) return;
   document.activeElement.blur();
   running=true;
   $('editor').inert=true;
@@ -314,7 +327,10 @@ $('solve').onclick=()=>{
   $('solve').textContent='正在本机求解…';
   Mason.solve(JSON.stringify(read()));
 };
-$('editor').oninput=change;
+$('editor').oninput=e=>{
+  if(layout&&(e.target===$('src')||e.target===$('dst'))) layout.auto=false;
+  change();
+};
 $('entry').onchange=detail;
 $('add').onclick=()=>{const line=add(['','','']);change();line.firstChild.focus();line.scrollIntoView({block:'center'});};
 $('back').onclick=()=>show(false);
@@ -335,6 +351,20 @@ indexKey.onclick=()=>{
 };
 const resizeDiagram=installViewer();
 installPicking();
+installSketch();
+function connectedDraft(){
+  const unused=isolatedNode(read());
+  if(!unused) return true;
+  fail('节点 '+optionName(unused)+' 没有连接，请在画图编辑里连线或删除。');
+  return false;
+}
+$('exportCsv').onclick=()=>{
+  if(running||csvPending||!connectedDraft()) return;
+  $('error').hidden=true;
+  $('exportCsv').disabled=true;
+  Mason.exportCsv(JSON.stringify(read()));
+};
+window.exportFinished=()=>{$('exportCsv').disabled=false;};
 
 for(const id of ['src','dst']){
   $(id).onblur=()=>{
@@ -427,11 +457,12 @@ $('applyCsv').onclick=()=>{
 };
 function labelCase(data) {
   const meta=$('caseInfo'), c=examples[activeCase];
-  meta.hidden=!c&&!previous&&!importedFile;
+  meta.hidden=!c&&!previous&&!importedFile&&!data.layout;
   $('undoCase').hidden=!previous;
+  $('undoCase').textContent=data.layout?'撤销画图':'撤销载入';
   const edited=c && (data.src!==c.src || data.dst!==c.dst ||
       JSON.stringify(c.edges)!==JSON.stringify(data.edges));
-  $('caseName').textContent=(c?c.title:importedFile||'空白模型')+(edited?' · 已编辑':'');
+  $('caseName').textContent=(c?c.title:importedFile||(data.layout?'自绘信号流图':'空白模型'))+(edited?' · 已编辑':'');
   $('caseOrigin').textContent=c?(c.error&&!edited?'预期报错 · ':'')+c.origin:(importedFile?'本地 CSV · 不上传文件':'');
 }
 $('example').onclick=()=>{

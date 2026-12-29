@@ -91,16 +91,40 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  </div>
 </section>
 </div>
+<dialog id="sketch" aria-label="画图编辑">
+ <div class="row sketchHead"><button id="discardSketch">取消</button><strong>画图编辑</strong><button id="applySketch">完成</button></div>
+ <div class="row sketchBar">
+  <div><button id="wireMode" aria-pressed="true">连线</button><button id="moveMode" aria-pressed="false">移动</button></div>
+  <button id="undoSketch">撤销</button><button id="clearSketch">清空</button>
+ </div>
+ <div id="pad"><svg id="canvas" role="group" aria-label="信号流图编辑画布"></svg></div>
+ <div id="sketchInfo"><div id="sketchStatus" role="status"></div><div id="sketchHelp"></div></div>
+</dialog>
+<dialog id="inspector" aria-labelledby="inspectTitle">
+ <div class="row"><h2 id="inspectTitle"></h2><button id="dismissInspect" aria-label="取消">×</button></div>
+ <div id="gainForm"><label>支路增益<input id="gainInput" maxlength="100" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="例如 G1 或 -H"></label>
+ <div id="quickGain"><button>1</button><button>−1</button><button>−H</button><button>1/(s+1)</button></div></div>
+ <div id="roleForm">
+  <label>节点类型<select id="portRole"><option value="inner">中间节点</option><option value="src">输入节点</option><option value="dst">输出节点</option></select></label>
+  <button id="addLoop">＋ 添加自环</button>
+ </div>
+ <p id="inspectError" role="alert"></p>
+ <div class="row"><button id="removeItem">删除</button><button id="saveItem">确定</button></div>
+</dialog>
 <dialog id="viewer" aria-labelledby="plotTitle"></dialog>
 <div id="editor">
- <div class="ports"><label>输入节点<textarea id="src" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="R"></textarea></label>
+ <div class="fileTools">
+ <button id="editGraph" aria-haspopup="dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="7" r="3"/><path d="M7.5 15.3 16.5 8.7M12 8l4.5.7-.8 4.5"/></svg>画图编辑</button>
+ <button id="importCsv">导入 CSV</button><button id="exportCsv">导出 CSV</button>
+</div>
+<div class="ports"><label>输入节点<textarea id="src" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="R"></textarea></label>
  <label>输出节点<textarea id="dst" rows="1" maxlength="79" autocapitalize="off" spellcheck="false" placeholder="C"></textarea></label></div>
- <div class="row"><h2>支路表</h2><div class="row editorActions"><button id="importCsv">导入 CSV</button><button id="add">＋ 添加支路</button></div></div>
+ <div class="row"><h2>支路表</h2><button id="add">＋ 添加支路</button></div>
  <div class="grid labels"><span>起点</span><span>终点</span><span>增益</span></div>
  <div id="rows"></div>
  <label class="check"><input type="checkbox" id="verify">用 Shannon–Happ 复核</label>
  <details><summary>怎么输入模型？</summary>
- 每行填一条有向支路。相同名称表示同一节点。在外观主题的「自定义样式」里可隐藏节点名，支路表仍需填写起点和终点。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
+ 点「画图编辑」即可直接绘图。点空白处添加节点，拖动连线，点节点改端口，点支路编辑增益。点「完成」自动填写下方表格，点「导出 CSV」选择保存位置。也可以手动输入，每行填一条有向支路。相同名称表示同一节点。在外观主题的「自定义样式」里可隐藏节点名，支路表仍需填写起点和终点。节点和增益都支持下标，例如 R1、R_1、R_{1}、R₁ 表示同一名称。字母下标可写 G_in 或 H_{1b}。乘法写成 G1*G2，反馈用负号，例如 -H。支持 1/(s^2+2*s+1) 这样的有理式，指数范围为 −12 到 12。同向平行支路可以分行输入，求解时自动相加。多个输入或输出每行一个，也可用逗号隔开，如 R1,R2。点击连线、箭头或增益公式高亮支路，再点一次或点空白处取消。全屏时可双指缩放，单指拖动。模型保存在本机，载入示例会替换当前草稿。</details>
  <p id="error" role="alert" hidden></p>
 </div>
 <div id="results" hidden>
@@ -135,5 +159,6 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <!-- katex-js -->
 <script src="diagram.js"></script>
 <script src="colors.js"></script>
+<script src="sketch.js"></script>
 <script src="app.js"></script>
 </body></html>

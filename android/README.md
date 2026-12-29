@@ -2,6 +2,18 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 画图编辑与导出 CSV（0.9.0）
+
+在信号流图下点「画图编辑」。可以接着编辑现有模型，或点「清空」从零画图。「撤销」可恢复最近的改动，「取消」放弃本次画图，「完成」把节点位置和支路存入本机草稿并更新支路表。
+
+1. 在「连线」模式点空白处创建节点，程序依次分配 x1、x2 等名称。新建图默认首节点为输入、末节点为输出。
+2. 从起点拖到终点，松手后确认或修改增益。相同两点之间可重复连线。点曲线或公式可修改增益、删除单条支路。
+3. 点节点设置输入、输出或中间节点，也可添加自环或删除该节点及相连的支路。手动改过端口后，新增节点默认为中间节点。多端口按加入各组的顺序排列。
+4. 切换到「移动」后拖动节点。大图可拖动空白处平移。编辑时始终显示编号，完成后按主题设置显示。修改支路表中的增益会保留坐标，手动输入新节点名会恢复自动布局。
+5. 完成后可直接求解或点「导出 CSV」，在 Android 系统窗口选择保存位置。孤立节点可以暂存在草稿中，求解或导出前需连接或删除。
+
+CSV 使用 UTF-8 编码。前三列为 `start,end,gain`，每条物理支路各占一行。首行数据的 `mason_inputs,mason_outputs` 保存有序端口列表，闭环系统也能恢复输入输出。坐标和配色保存在本机，重新导入 CSV 时自动排图。
+
 ## 本地 CSV 导入（0.8.0）
 
 在支路表点「导入 CSV」，通过 Android 系统文件选择器从本地 Downloads 或其他文档提供程序选取 CSV。支持 UTF-8（含 BOM）、GB18030、带 BOM 的 UTF-16。表头 `start,end,gain` 与桌面版相同，也接受 `from,to,weight`、`u,v,G` 或 `起点,终点,增益`；可调整列顺序。确认输入和输出节点及其顺序，然后「载入模型」；反馈图中某些输出并非零出度节点，需手工填写。导入失败或取消不会替换当前草稿；成功载入可撤销一次。文件最大 256 KiB、最多 32 条支路，不申请存储权限，不上传文件。
@@ -104,7 +116,7 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 - 增益支持英文变量名、精确小数、四则运算、括号和整数幂。例如 `-H`、`G1*G2`、`1/(s^2+2*s+1)`。请显式写出乘号。输入只通过限定的算术语法转换成 SymPy 对象。
 - 同方向平行支路可分行输入。Mason 回路和前向通路按同向增益之和计算，图中保留各支路的箭头和公式。无通路的矩阵元素按零处理。Shannon–Happ 复核会把闭合支路的增益加到已有反向支路上。
 - 此版本面向中小型教学例题。最多 32 条原始支路、5 个输入和 5 个输出。同向增益合并后的拓扑最多有 10 个简单回路，每通道最多有 32 条前向通路。复核闭图超过 10 个回路时跳过。复杂符号化简可能较慢，未提供中途取消。
-- 当前以支路表编辑模型，图为自动预览。桌面端的 python-control、TikZ 和 Streamlit 未打包。
+- 画布和支路表共用同一份模型。桌面端的 python-control、TikZ 和 Streamlit 未打包。
 
 ## 构建
 
@@ -141,4 +153,5 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/sketch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 ```

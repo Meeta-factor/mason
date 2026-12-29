@@ -233,6 +233,7 @@ function installViewer(){
     resize();
   };
   window.closeDiagram=()=>{
+    if($('sketch').open){closeSketch();return;}
     if(!dialog.open) return;
     pointers.clear();
     dialog.close();
