@@ -13,16 +13,21 @@ import sympy as sp
 from mobile_core.solver import MasonSolver, ShannonHappSolver
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,15}")
-NODE = re.compile(r"[A-Za-z0-9_\u4e00-\u9fff]{1,12}")
+# Keep the same alphabet as diagram.js. Gains still use the ASCII grammar.
+LETTERS = r"A-Za-z\u3041-\u3096\u30a1-\u30fa\u30fc\u4e00-\u9fff"
+ALNUM = LETTERS + "0-9"
+NODE = re.compile(rf"[{ALNUM}_]{{1,12}}")
+BRACED = re.compile(rf"([{LETTERS}][{ALNUM}]*)_\{{([{ALNUM}]+)\}}(?![{ALNUM}_₀-₉])")
+SUBSCRIPT = re.compile(rf"([{LETTERS}])([₀-₉]+)(?![{ALNUM}_₀-₉])")
+NUMBERED = re.compile(rf"([{LETTERS}])_([0-9]+)(?![{ALNUM}_])")
+DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
 
 
 def normalize_indices(text):
     """Map numeric suffixes to the spelling used by the original CSV files."""
-    text = re.sub(r"([A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff]*)_\{([A-Za-z0-9\u4e00-\u9fff]+)\}(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])",
-                  r"\1_\2", text)
-    digits = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
-    text = re.sub(r"([A-Za-z\u4e00-\u9fff])([₀-₉]+)(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])", lambda m: m[0].translate(digits), text)
-    return re.sub(r"([A-Za-z\u4e00-\u9fff])_([0-9]+)(?![A-Za-z0-9_\u4e00-\u9fff])", r"\1\2", text)
+    text = BRACED.sub(r"\1_\2", text)
+    text = SUBSCRIPT.sub(lambda m: m[0].translate(DIGITS), text)
+    return NUMBERED.sub(r"\1\2", text)
 
 
 def gain(text):
@@ -74,8 +79,12 @@ def gain(text):
     return parse(tree.body)
 
 
+def port_labels(text):
+    return [s for s in re.split(r"[,、，\s]+", text.strip()) if s]
+
+
 def ports(text):
-    names = [normalize_indices(s) for s in re.split(r"[,，\s]+", text.strip()) if s]
+    names = [normalize_indices(s) for s in port_labels(text)]
     if not 1 <= len(names) <= 5 or len(set(names)) != len(names):
         raise ValueError("输入和输出各填 1 至 5 个不同节点，用逗号分隔")
     return names
@@ -138,7 +147,7 @@ def calculate(data):
         u, v, raw = (cell.strip() for cell in row)
         u, v = normalize_indices(u), normalize_indices(v)
         if not NODE.fullmatch(u) or not NODE.fullmatch(v):
-            raise ValueError(f"第 {i} 行节点需填 1 至 12 个字母、数字、汉字或下划线")
+            raise ValueError(f"第 {i} 行节点需填 1 至 12 个字母、数字、汉字、假名或下划线")
         try:
             weight = gain(raw)
         except ValueError as exc:
@@ -273,8 +282,8 @@ def import_csv(payload):
         if header is None:
             raise ValueError("CSV 缺少表头")
         header = [c.strip().casefold() for c in header]
-        aliases = ({"start", "from", "u", "起点"}, {"end", "to", "v", "终点"},
-                   {"gain", "g", "weight", "增益"})
+        aliases = ({"start", "from", "u", "起点", "始点"}, {"end", "to", "v", "终点", "終点"},
+                   {"gain", "g", "weight", "增益", "ゲイン"})
         indices = []
         for choices in aliases:
             matches = [i for i, name in enumerate(header) if name in choices]
@@ -298,6 +307,8 @@ def import_csv(payload):
                 fields = [row[header.index(k)].strip() for k in port_cols]
                 if not edges:
                     inputs, outputs = map(ports, fields)
+                    # Compare canonical IDs but retain the exact exported port spelling.
+                    input_labels, output_labels = map(port_labels, fields)
                 elif any(fields):
                     raise ValueError("CSV 端口只应填写在首条支路")
             u, v, value = (row[i].strip() for i in indices)
@@ -321,6 +332,7 @@ def import_csv(payload):
             if set(inputs) & set(outputs) or not set(inputs + outputs) <= set(graph):
                 raise ValueError("CSV 输入输出须为不同的已有节点")
             sources, sinks = inputs, outputs
+            spellings.update(zip(inputs + outputs, input_labels + output_labels))
         # Feedback outputs may have outgoing edges. Do not silently choose them.
         return json.dumps(dict(edges=edges, nodes=list(spellings.values()),
                                src=','.join(spellings[n] for n in sources) if len(sources) <= 5 else '',

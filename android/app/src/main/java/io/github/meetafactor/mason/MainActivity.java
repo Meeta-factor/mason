@@ -97,6 +97,7 @@ public final class MainActivity extends Activity {
             .replace("<!-- katex-css -->", "<style>" + asset("katex.css") + "</style>")
             .replace("<!-- katex-js -->", "<script>" + asset("katex.js") + "</script>")
             .replace("<link rel=\"stylesheet\" href=\"style.css\">", "<style>" + asset("style.css") + "</style>")
+            .replace("<script src=\"locale.js\"></script>", "<script>" + asset("locale.js") + "</script>")
             .replace("<script src=\"diagram.js\"></script>", "<script>" + asset("diagram.js") + "</script>")
             .replace("<script src=\"colors.js\"></script>", "<script>" + asset("colors.js") + "</script>")
             .replace("<script src=\"sketch.js\"></script>", "<script>" + asset("sketch.js") + "</script>")
@@ -191,7 +192,7 @@ public final class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, "没有可打开此链接的浏览器", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, message("没有可打开此链接的浏览器", "No browser available to open this link.", "リンクを開けるブラウザがありません。"), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -241,7 +242,7 @@ public final class MainActivity extends Activity {
 
     private void chooseDocument(int request) {
         if (picking || busy.get()) {
-            documentResult(request, "error", "请等待当前操作完成", "");
+            documentResult(request, "error", message("请等待当前操作完成", "Wait for the current task to finish.", "処理が終わるまでお待ちください。"), "");
             return;
         }
         try {
@@ -253,7 +254,7 @@ public final class MainActivity extends Activity {
             startActivityForResult(intent, request);
         } catch (ActivityNotFoundException | SecurityException ex) {
             picking = false;
-            documentResult(request, "error", "无法打开系统文件选择器", "");
+            documentResult(request, "error", message("无法打开系统文件选择器", "Could not open the file picker.", "ファイル選択画面を開けません。"), "");
         }
     }
 
@@ -294,7 +295,11 @@ public final class MainActivity extends Activity {
                 JSONObject result = new JSONObject(Python.getInstance().getModule("bridge")
                         .callAttr("export_csv", model).toString());
                 if (result.has("error")) {
-                    exportResult(result.getString("error"));
+                    String error = result.getString("error");
+                    exportResult("");
+                    runOnUiThread(() -> {
+                        if (page != null) page.evaluateJavascript("fail(" + JSONObject.quote(error) + ")", null);
+                    });
                     return;
                 }
                 String csv = result.getString("csv");
@@ -306,11 +311,11 @@ public final class MainActivity extends Activity {
                                 .addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv")
                                 .putExtra(Intent.EXTRA_TITLE, "Mason.csv"), SAVE_CSV);
                     } catch (RuntimeException ex) {
-                        exportResult("无法打开系统保存窗口");
+                        exportResult(message("无法打开系统保存窗口", "Could not open the save dialog.", "保存画面を開けません。"));
                     }
                 });
             } catch (org.json.JSONException | RuntimeException | LinkageError ex) {
-                exportResult("生成 CSV 失败，" + ex.getMessage());
+                exportResult(message("生成 CSV 失败，", "Could not create CSV: ", "CSV を作成できません：") + ex.getMessage());
             }
         });
     }
@@ -327,12 +332,12 @@ public final class MainActivity extends Activity {
             WORKER.execute(() -> {
                 try {
                     try (OutputStream stream = getContentResolver().openOutputStream(destination, "wt")) {
-                        if (stream == null) throw new IOException("无法写入目标文件");
+                        if (stream == null) throw new IOException(message("无法写入目标文件", "Could not write to the selected file.", "指定のファイルに書き込めません。"));
                         stream.write(csv.getBytes(StandardCharsets.UTF_8));
                     }
-                    exportResult("已导出 CSV");
+                    exportResult(message("已导出 CSV", "CSV exported", "CSV を出力しました"));
                 } catch (IOException | RuntimeException ex) {
-                    exportResult("保存 CSV 失败，" + ex.getMessage());
+                    exportResult(message("保存 CSV 失败，", "Could not save CSV: ", "CSV を保存できません：") + ex.getMessage());
                 }
             });
             return;
@@ -349,18 +354,18 @@ public final class MainActivity extends Activity {
         Uri uri = data.getData();
         WORKER.execute(() -> {
             try {
-                String name = "本地 " + kind;
+                String name = message("本地 ", "Local ", "端末内の ") + kind;
                 try (Cursor c = getContentResolver().query(uri,
                         new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
                     if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
                 } catch (RuntimeException ignored) { /* display name is optional */ }
                 try (InputStream in = getContentResolver().openInputStream(uri);
                      ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                    if (in == null) throw new IOException("无法读取文件");
+                    if (in == null) throw new IOException(message("无法读取文件", "Could not read file.", "ファイルを読み込めません。"));
                     byte[] buffer = new byte[8192];
                     int n;
                     while ((n = in.read(buffer)) != -1) {
-                        if (out.size() + n > limit) throw new IOException(kind + " 超过 " + limit / 1024 + " KiB");
+                        if (out.size() + n > limit) throw new IOException(kind + message(" 超过 ", " exceeds ", " のサイズ上限は ") + limit / 1024 + " KiB");
                         out.write(buffer, 0, n);
                     }
                     if (!Python.isStarted()) Python.start(new AndroidPlatform(getApplicationContext()));
@@ -370,14 +375,31 @@ public final class MainActivity extends Activity {
                     documentResult(request, "parsed", parsed, name);
                 }
             } catch (IOException | RuntimeException | LinkageError ex) {
-                documentResult(request, "error", "读取 " + kind + " 失败：" + ex.getMessage(), "");
+                documentResult(request, "error", message("读取 " + kind + " 失败：", "Could not read " + kind + ": ", kind + " を読み込めません：") + ex.getMessage(), "");
             } finally {
                 runOnUiThread(() -> picking = false);
             }
         });
     }
 
+    private String systemLanguage() {
+        return getResources().getConfiguration().getLocales().get(0).getLanguage();
+    }
+
+    private String message(String zh, String en, String ja) {
+        String mode = draft.getString("language", "system");
+        String lang = "system".equals(mode) ? systemLanguage() : mode;
+        return "zh".equals(lang) ? zh : "ja".equals(lang) ? ja : en;
+    }
+
     private final class Local {
+        @JavascriptInterface public String language() { return draft.getString("language", "system"); }
+        @JavascriptInterface public String systemLanguage() { return MainActivity.this.systemLanguage(); }
+        @JavascriptInterface public void setLanguage(String mode) {
+            if ("system".equals(mode) || "zh".equals(mode) || "en".equals(mode) || "ja".equals(mode))
+                draft.edit().putString("language", mode).apply();
+        }
+
         @JavascriptInterface public String colors() {
             return draft.getString("colors", "{}");
         }
@@ -425,7 +447,7 @@ public final class MainActivity extends Activity {
                 ClipboardManager cb = getSystemService(ClipboardManager.class);
                 cb.setPrimaryClip(ClipData.newPlainText("Mason", text));
                 if (android.os.Build.VERSION.SDK_INT < 33)
-                    Toast.makeText(MainActivity.this, "已复制", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, message("已复制", "Copied", "コピーしました"), Toast.LENGTH_SHORT).show();
             });
         }
         @JavascriptInterface public void solve(String json) {
@@ -437,7 +459,7 @@ public final class MainActivity extends Activity {
                     deliver(Python.getInstance().getModule("bridge").callAttr("solve", json).toString());
                 } catch (RuntimeException | LinkageError e) {
                     android.util.Log.e("Mason", "Local solver", e);
-                    deliver("{\"error\":" + JSONObject.quote("本地计算失败，" + e.getMessage()) + "}");
+                    deliver("{\"error\":" + JSONObject.quote(message("本地计算失败，", "Local calculation failed: ", "端末での計算に失敗しました：") + e.getMessage()) + "}");
                 }
             });
         }

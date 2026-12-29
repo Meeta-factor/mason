@@ -16,6 +16,11 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <path d="M6 21 18 9 30 21Q18 33 6 21Z" fill="none" stroke="var(--green)" stroke-width="2.5"/>
  <circle cx="6" cy="21" r="4"/><circle cx="30" cy="21" r="4"/><circle cx="18" cy="9" r="4.5" fill="#d48a20"/>
 </svg>Mason Solver</div>
+<button id="language" aria-label="选择语言" aria-haspopup="dialog" aria-controls="languagePanel">
+ <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true">
+  <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+ </svg>
+</button>
 <button id="theme" aria-label="切换主题" aria-haspopup="dialog" aria-controls="themePanel">
  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
   <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/>
@@ -23,6 +28,13 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 </button>
 <button id="updates" aria-haspopup="dialog">检查更新</button>
 <button class="samples" id="example">算例库 ˅</button></header>
+<dialog id="languagePanel" aria-labelledby="languageTitle">
+ <div class="row"><h2 id="languageTitle">语言</h2><button id="closeLanguage" aria-label="关闭">×</button></div>
+ <label><input type="radio" name="language" value="system">跟随系统</label>
+ <label lang="zh-CN"><input type="radio" name="language" value="zh">简体中文</label>
+ <label lang="en"><input type="radio" name="language" value="en">English</label>
+ <label lang="ja"><input type="radio" name="language" value="ja">日本語</label>
+</dialog>
 <dialog id="themePanel" aria-labelledby="themeTitle">
  <div class="row"><h2 id="themeTitle">外观主题</h2><button id="closeTheme" aria-label="关闭主题设置">×</button></div>
  <label><input type="radio" name="theme" value="system">跟随系统</label>
@@ -105,7 +117,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <div id="gainForm"><label>支路增益<input id="gainInput" maxlength="100" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="例如 G1 或 -H"></label>
  <div id="quickGain"><button>1</button><button>−1</button><button>−H</button><button>1/(s+1)</button></div></div>
  <div id="roleForm">
-  <label>节点类型<select id="portRole"><option value="inner">中间节点</option><option value="src">输入节点</option><option value="dst">输出节点</option></select></label>
+  <label>节点类型<select id="portRole"><option value="inner">中间节点</option><option value="src">输入端</option><option value="dst">输出端</option></select></label>
   <button id="addLoop">＋ 添加自环</button>
  </div>
  <p id="inspectError" role="alert"></p>
@@ -141,7 +153,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 </footer>
 <dialog id="csvPanel" aria-labelledby="csvTitle">
  <div class="row"><h2 id="csvTitle">导入本地 CSV</h2><button id="cancelCsv" aria-label="取消导入">×</button></div>
- <p id="csvSummary"></p><p>CSV 只包含支路。确认输入、输出节点与顺序；反馈系统的输出可能也是中间节点。</p>
+ <p id="csvSummary"></p><p>请确认输入、输出节点与顺序。反馈系统的输出也可能连接到其他节点。</p>
  <div class="ports"><label>输入节点<textarea id="csvSrc" rows="3" maxlength="79"></textarea></label>
  <label>输出节点<textarea id="csvDst" rows="3" maxlength="79"></textarea></label></div>
  <p id="csvNodes"></p><p id="csvError" role="alert" hidden></p>
@@ -157,6 +169,7 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
  <div class="row"><button id="releases">查看发布页 ↗</button><button id="retry">重新检查</button></div>
 </dialog>
 <!-- katex-js -->
+<script src="locale.js"></script>
 <script src="diagram.js"></script>
 <script src="colors.js"></script>
 <script src="sketch.js"></script>

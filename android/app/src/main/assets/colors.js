@@ -64,7 +64,7 @@ window.refreshColors=(()=>{
       button.setAttribute('aria-pressed',String(active===key));
     }
     const color=colors[active];
-    get('colorName').textContent=label[active];
+    get('colorName').textContent=tr(label[active]);
     if(!typing) hex.value=color.toUpperCase();
     const values=rgb(color);
     sliders.forEach((slider,i)=>{
@@ -76,7 +76,7 @@ window.refreshColors=(()=>{
     hex.removeAttribute('aria-invalid');
     get('saveColors').disabled=false;
     const low=['forward','reverse','highlight'].filter(key=>contrast(colors[key],colors.plot)<3);
-    get('colorMessage').textContent=low.length?low.map(key=>label[key]).join('、')+'与图背景颜色接近。':'';
+    get('colorMessage').textContent=low.length?low.map(key=>tr(label[key])).join(listSeparator())+tr('与图背景颜色接近。'):'';
   }
   function edit(colors,filename=''){
     draft={...colors};
@@ -118,7 +118,7 @@ window.refreshColors=(()=>{
     const value=hex.value.startsWith('#')?hex.value:'#'+hex.value;
     if(!valid(value)){
       hex.setAttribute('aria-invalid','true');
-      get('colorMessage').textContent='请输入六位十六进制颜色值，例如 #3562D5';
+      get('colorMessage').textContent=tr('请输入六位十六进制颜色值，例如 #3562D5');
       get('saveColors').disabled=true;
       return;
     }
@@ -139,7 +139,7 @@ window.refreshColors=(()=>{
     if(state==='cancel'||!get('themePanel').open) return;
     const data=state==='parsed'?JSON.parse(payload):{error:payload};
     if(data.error){
-      get('themeError').textContent=data.error;
+      get('themeError').textContent=bridgeMessage(data.error);
       get('themeError').hidden=false;
     }else{
       // Omitted sections of an imported style leave the other section intact.

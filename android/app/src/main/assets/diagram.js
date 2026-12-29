@@ -198,7 +198,7 @@ function installViewer(){
     if(!dialog.open){
       const scale=Math.min(1,Math.max(.76,available/w),300/h);
       size(w*scale,h*scale);
-      $('hint').textContent=w*scale>available+1?'左右滑动查看':'随输入更新';
+      $('hint').textContent=w*scale>available+1?tr('左右滑动查看'):tr('随输入更新');
       return;
     }
     pointers.clear();
@@ -277,15 +277,20 @@ function installViewer(){
 // Canonical identifier spelling shared with the Python bridge. Only names
 // get subscripts, so typing a number by itself cannot create a new constant.
 const subDigits='₀₁₂₃₄₅₆₇₈₉';
+// Keep in sync with bridge.py. The character set only applies to node labels.
+const letters='A-Za-zぁ-ゖァ-ヺー一-鿿', alnum=letters+'0-9';
+const bracedIndex=new RegExp('(['+letters+']['+alnum+']*)_\\{(['+alnum+']+)\\}(?!['+alnum+'_₀-₉])','g');
+const subscriptIndex=new RegExp('(['+letters+'])([₀-₉]+)(?!['+alnum+'_₀-₉])','g');
+const numericIndex=new RegExp('(['+letters+'])_([0-9]+)(?!['+alnum+'_])','g');
+const splitIndex=new RegExp('^([^_]+)_(['+alnum+']+)$');
+const splitSuffix=new RegExp('^(.*['+letters+'])([0-9]+)$');
 function normalizeIndices(value){
-  return value.replace(/([A-Za-z\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff]*)_\{([A-Za-z0-9\u4e00-\u9fff]+)\}(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])/g,'$1_$2')
-    .replace(/([A-Za-z\u4e00-\u9fff])([₀-₉]+)(?![A-Za-z0-9_₀-₉\u4e00-\u9fff])/g,(_,base,digits)=>
-      base+Array.from(digits,d=>subDigits.indexOf(d)).join(''))
-    .replace(/([A-Za-z\u4e00-\u9fff])_(\d+)(?![A-Za-z0-9_\u4e00-\u9fff])/g,'$1$2');
+  return value.replace(bracedIndex,'$1_$2')
+    .replace(subscriptIndex,(_,base,digits)=>base+Array.from(digits,d=>subDigits.indexOf(d)).join(''))
+    .replace(numericIndex,'$1$2');
 }
 function labelParts(name){
-  const match=name.match(/^([^_]+)_([A-Za-z0-9\u4e00-\u9fff]+)$/)||
-    name.match(/^(.*[A-Za-z\u4e00-\u9fff])(\d+)$/);
+  const match=name.match(splitIndex)||name.match(splitSuffix);
   return match?[match[1],match[2]]:[name,''];
 }
 function nodeText(text,x,y,r,name,port){
@@ -399,7 +404,7 @@ function branch(g,index,from,to,label,d,color,back){
   const path=svg(g,'path',{d,fill:'none',stroke:color,'stroke-width':1.9,
     'marker-end':'url(#tip'+(+back)+')','data-tip':+back,'data-edge':index,
     'data-from':from,'data-to':to,'data-gain':label,tabindex:0,role:'button',
-    'aria-label':'第 '+(index+1)+' 行 · '+from+' → '+to+'  '+label,class:'branch'});
+    'aria-label':tr('第 {0} 行',index+1)+' · '+from+' → '+to+'  '+label,class:'branch'});
   svg(path,'title',{},path.getAttribute('aria-label'));
   return path;
 }
@@ -427,7 +432,7 @@ function highlightEdge(index){
   info.hidden=!chosen;
   if(chosen){
     const {from,to,gain}=chosen.dataset;
-    const title=make('strong',info,'第 '+(index+1)+' 行 · ');
+    const title=make('strong',info,tr('第 {0} 行',index+1)+' · ');
     appendNames(title,[from,to]);
     info.appendChild(gainElement(gain));
     info.scrollLeft=0;

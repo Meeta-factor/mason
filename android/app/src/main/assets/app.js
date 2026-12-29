@@ -9,7 +9,7 @@ window.syncTheme=()=>{
   const mode=Mason.theme();
   for(const option of themePanel.querySelectorAll('input')){
     option.checked=option.value===mode;
-    if(option.checked) $('theme').setAttribute('aria-label','切换主题，当前'+option.parentElement.textContent);
+    if(option.checked) $('theme').setAttribute('aria-label',tr('切换主题，当前')+option.parentElement.textContent);
   }
 };
 $('theme').onclick=()=>themePanel.showModal();
@@ -37,13 +37,14 @@ function input(parent,value,label,max) {
   i.spellcheck=false;
   return i;
 }
+const columnNames=['起点','终点','增益'];
 function add(row) {
   const line=make('div',$('rows'));
   line.className='grid';
-  row.forEach((v,i)=>input(line,v,['起点','终点','增益'][i],i===2?100:15));
+  row.forEach((v,i)=>input(line,v,tr(columnNames[i]),i===2?100:15));
   const remove=make('button',line,'×');
   remove.className='delete';
-  remove.setAttribute('aria-label','删除此支路');
+  remove.setAttribute('aria-label',tr('删除此支路'));
   remove.onclick=()=>{line.remove();change();};
   return line;
 }
@@ -83,7 +84,7 @@ function change() {
   draw(data);
   Mason.save(JSON.stringify(data));
 }
-const names=s=>s.trim().split(/[,，\s]+/).filter(Boolean);
+const names=s=>s.trim().split(/[,、，\s]+/).filter(Boolean);
 function svg(parent,tag,attrs,text) {
   const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
@@ -109,13 +110,13 @@ function draw(data) {
   const g=$('graph');
   g.replaceChildren();
   if(data.layout){
-    $('count').textContent=data.layout.nodes.length+' 节点 · '+edges.length+' 支路';
+    $('count').textContent=graphCount(data.layout.nodes.length,edges.length);
     renderSketch(g,data.layout.nodes,edges,first,last,false);
     highlightEdge(selectedEdge);
     resizeDiagram();
     return;
   }
-  $('count').textContent=nodes.length+' 节点 · '+edges.length+' 支路';
+  $('count').textContent=graphCount(nodes.length,edges.length);
   const metrics=measureGains(edges);
   const sizes=[...metrics.values()];
   const colors=['var(--forward)','var(--reverse)'];
@@ -153,7 +154,7 @@ function draw(data) {
   });
   const gap=Math.max(36,...sizes.map(m=>m.h+13));
   const y=gap+12+lanes[0].length*gap, height=y+gap+12+lanes[1].length*gap;
-  if(!nodes.length) text(width/2,y+5,'在下方添加第一条支路','#d3e8e5');
+  if(!nodes.length) text(width/2,y+5,tr('在下方添加第一条支路'),'#d3e8e5');
   const labels=[];
   for(const {l,r,back,label,lane,index,a,b,rank,count} of links){
     const c=colors[+back], dir=back?1:-1;
@@ -217,24 +218,24 @@ function detail() {
     const i=a.sinks.indexOf(e.dst)+1, j=a.sources.indexOf(e.src)+1;
     line(channel,'T_{'+i+','+j+'} = '+e.latex,e.value);
     if($('eq').querySelector('table')){
-      const copy=make('button',channel,'复制此通道 LaTeX');
+      const copy=make('button',channel,tr('复制此通道 LaTeX'));
       copy.onclick=()=>Mason.copy(e.latex);
     }
-    if(e.check) make('small',channel,'Shannon–Happ · '+e.check);
+    if(e.check) make('small',channel,'Shannon–Happ · '+bridgeMessage(e.check));
   }
-  const loops=step('回路 · '+a.loops.length);
-  if(a.parallel) make('small',loops,'回路和前向通路按同向支路的合计增益计算。');
+  const loops=step(tr('回路 · ')+a.loops.length);
+  if(a.parallel) make('small',loops,tr('回路和前向通路按同向支路的合计增益计算。'));
   a.loops.forEach((l,i)=>{
     appendNames(make('small',loops),l.nodes);
     line(loops,'L_{'+(i+1)+'} = '+l.gainTex,'L'+(i+1)+' = '+l.gain);
   });
   if(a.groups.length) {
-    make('small',loops,'互不接触组合');
+    make('small',loops,tr('互不接触组合'));
     const items=a.groups.map(group=>group.map(i=>'L_{'+i+'}').join(' '));
     line(loops,items.join(',\\quad '),a.groups.map(g=>g.map(i=>'L'+i).join(' × ')).join('，'));
   }
   line(loops,'\\Delta = '+a.deltaTex,'Δ = '+a.delta);
-  const paths=step('前向通路 · '+e.paths.length);
+  const paths=step(tr('前向通路 · ')+e.paths.length);
   for(const [i,p] of e.paths.entries()){
     appendNames(make('small',paths),p.nodes);
     const n=i+1;
@@ -242,11 +243,11 @@ function detail() {
          'P'+n+' = '+p.gain+'　 Δ'+n+' = '+p.delta);
   }
   if(e.paths.length) {
-    const formula=step('Mason 增益公式');
+    const formula=step(tr('Mason 增益公式'));
     line(formula,'T = \\frac{\\displaystyle\\sum_{k=1}^{'+e.paths.length+'} P_k\\Delta_k}{\\Delta}',
          'T = Σ(Pₖ · Δₖ) / Δ');
   } else {
-    make('small',paths,'无前向通路，该通道传递函数为 0。');
+    make('small',paths,tr('无前向通路，该通道传递函数为 0。'));
   }
 }
 // Large symbolic matrices can contain tens of thousands of TeX characters.
@@ -254,7 +255,7 @@ function detail() {
 function matrixGrid(a) {
   const table=make('table',$('eq'));
   const header=make('tr',table);
-  make('th',header,'出 / 入');
+  make('th',header,tr('出 / 入'));
   for(const input of a.sources) appendNames(make('th',header),[input]);
   a.sinks.forEach((out,i)=>{
     const row=make('tr',table);
@@ -273,39 +274,44 @@ function matrixGrid(a) {
     });
   });
 }
-function render(a) {
+function render(a,refresh=false) {
   answer=a;
   const many=a.entries.length>1;
-  $('title').textContent=many?'传递矩阵':'传递函数';
+  $('title').textContent=many?tr('传递矩阵'):tr('传递函数');
   const compact=many&&a.latex.length>650;
   $('eq').replaceChildren();
   $('eq').classList.remove('math-line');
   if(compact) matrixGrid(a);
   else typeset($('eq'),(many?'\\mathbf{G}':'T')+' = '+a.latex,a.text);
   $('sourceText').textContent=a.latex;
-  $('texSource').open=false;
+  if(!refresh) $('texSource').open=false;
   const check=a.entries[0].check;
   const order=$('order');
   order.replaceChildren();
-  if(compact) order.textContent='点选通道查看公式 · 底栏复制完整矩阵';
+  if(compact) order.textContent=tr('点选通道查看公式 · 底栏复制完整矩阵');
   else if(many){
-    order.append('行 · ');
+    order.append(tr('行 · '));
     appendNames(order,a.sinks,', ');
-    order.append('　列 · ');
+    order.append(tr('　列 · '));
     appendNames(order,a.sources,', ');
   }else{
     appendNames(order,[a.sources[0],a.sinks[0]]);
-    if(check) order.append('　·　Shannon–Happ '+check);
+    if(check) order.append('　·　Shannon–Happ '+bridgeMessage(check));
   }
+  const channel=$('entry').value;
   $('entry').replaceChildren();
   a.entries.forEach((e,i)=>make('option',$('entry'),optionName(e.src)+' → '+optionName(e.dst)).value=i);
   $('entry').hidden=!many;
+  if(refresh) $('entry').value=channel;
   detail();
+  if(refresh) return;
   show(true);
   if(!$('viewer').open && $('graph').getBoundingClientRect().height>260) $('results').scrollIntoView();
 }
+let lastError='';
 function fail(message) {
-  $('error').textContent=message;
+  lastError=message;
+  $('error').textContent=bridgeMessage(message);
   $('error').hidden=false;
   $('error').scrollIntoView({block:'center'});
 }
@@ -313,7 +319,7 @@ window.receive=a=>{
   running=false;
   $('editor').inert=false;
   $('solve').disabled=$('example').disabled=$('importCsv').disabled=false;
-  $('solve').innerHTML='求解传递函数 <span>→</span>';
+  resetSolve();
   if(a.error) fail(a.error);
   else render(a);
 };
@@ -324,7 +330,7 @@ $('solve').onclick=()=>{
   $('editor').inert=true;
   $('error').hidden=true;
   $('solve').disabled=$('example').disabled=$('importCsv').disabled=true;
-  $('solve').textContent='正在本机求解…';
+  $('solve').textContent=tr('正在本机求解…');
   Mason.solve(JSON.stringify(read()));
 };
 $('editor').oninput=e=>{
@@ -372,7 +378,14 @@ for(const id of ['src','dst']){
     $(id).rows=Math.min(5,$(id).value.split('\n').length);
   };
 }
-const examples=JSON.parse(Mason.examples());
+const originals=JSON.parse(Mason.examples());
+function localizedExamples(){
+  const result={};
+  for(const [id,c] of Object.entries(originals))
+    result[id]={...c,title:tr(c.title),origin:tr(c.origin),group:tr(c.group)};
+  return result;
+}
+let examples=localizedExamples();
 let activeCase='', importedFile='', previous=null;
 
 function dimensions(c) {
@@ -386,7 +399,7 @@ function listExamples() {
   let group='', count=0;
   for(const [key,c] of Object.entries(examples)){
     const dims=dimensions(c);
-    const text=[c.group,c.origin,c.title,c.src,c.dst,dims,
+    const text=[key,originals[key].title,c.group,c.origin,c.title,c.src,c.dst,dims,
                 dims!=='SISO'?'MIMO':'',...c.edges.flat()].join(' ').toLowerCase();
     if(!query.split(/\s+/).every(term=>text.includes(term))) continue;
     if(group!==c.group){
@@ -398,13 +411,13 @@ function listExamples() {
     const top=make('div',button);
     top.className='row';
     make('strong',top,c.title);
-    make('span',top,c.error?'报错':dims);
-    make('small',button,c.origin+' · '+c.edges.length+' 条支路');
+    make('span',top,c.error?tr('报错'):dims);
+    make('small',button,c.origin+' · '+branchCount(c.edges.length));
     button.onclick=()=>choose(key);
     count++;
   }
-  if(!count) make('p',target,'没有匹配的用例，请试试文件名或节点名。');
-  $('caseCount').textContent=count+' 项';
+  if(!count) make('p',target,tr('没有匹配的用例，请试试文件名或节点名。'));
+  $('caseCount').textContent=language==='en'&&count===1?'1 example':count+tr(' 项');
   target.scrollTop=0;
 }
 function choose(key) {
@@ -429,8 +442,8 @@ window.csvResult=(state,payload,filename)=>{
   try{parsed=JSON.parse(payload);}catch(e){fail('无法解析 CSV');return;}
   if(parsed.error){fail(parsed.error);return;}
   csvData=parsed;csvName=filename;
-  $('csvSummary').textContent=filename+' · '+parsed.edges.length+' 条支路';
-  $('csvNodes').textContent='可用节点：'+parsed.nodes.join('、');
+  $('csvSummary').textContent=filename+' · '+branchCount(parsed.edges.length);
+  $('csvNodes').textContent=tr('可用节点：')+parsed.nodes.join(listSeparator());
   $('csvSrc').value=names(parsed.src).join('\n');
   $('csvDst').value=names(parsed.dst).join('\n');
   $('csvError').hidden=true;
@@ -446,7 +459,7 @@ $('applyCsv').onclick=()=>{
   if(!a.length||a.length>5||!b.length||b.length>5||
      new Set(a).size!==a.length||new Set(b).size!==b.length||
      [...a,...b].some(n=>!nodes.has(n))||a.some(n=>b.includes(n))){
-    $('csvError').textContent='输入与输出各填 1 至 5 个不同的已有节点，两组不能重叠。';
+    $('csvError').textContent=tr('输入与输出各填 1 至 5 个不同的已有节点，两组不能重叠。');
     $('csvError').hidden=false;return;
   }
   previous=read();
@@ -459,11 +472,11 @@ function labelCase(data) {
   const meta=$('caseInfo'), c=examples[activeCase];
   meta.hidden=!c&&!previous&&!importedFile&&!data.layout;
   $('undoCase').hidden=!previous;
-  $('undoCase').textContent=data.layout?'撤销画图':'撤销载入';
+  $('undoCase').textContent=data.layout?tr('撤销画图'):tr('撤销载入');
   const edited=c && (data.src!==c.src || data.dst!==c.dst ||
       JSON.stringify(c.edges)!==JSON.stringify(data.edges));
-  $('caseName').textContent=(c?c.title:importedFile||(data.layout?'自绘信号流图':'空白模型'))+(edited?' · 已编辑':'');
-  $('caseOrigin').textContent=c?(c.error&&!edited?'预期报错 · ':'')+c.origin:(importedFile?'本地 CSV · 不上传文件':'');
+  $('caseName').textContent=(c?c.title:importedFile||(data.layout?tr('自绘信号流图'):tr('空白模型')))+(edited?tr(' · 已编辑'):'');
+  $('caseOrigin').textContent=c?(c.error&&!edited?tr('预期报错 · '):'')+c.origin:(importedFile?tr('本地 CSV · 不上传文件'):'');
 }
 $('example').onclick=()=>{
   $('searchCases').value='';
@@ -483,19 +496,20 @@ load(saved?JSON.parse(saved):{...examples.base,caseId:'base',verify:true});
 document.fonts.ready.then(()=>{if(!$('viewer').open) draw(read());});
 // The update panel cannot navigate the calculator WebView to a remote page.
 const panel=$('updatePanel');
-let updateState='idle';
+let updateState='idle', updateVersion='';
 window.updateStatus=(state,version)=>{
   updateState=state;
+  updateVersion=version;
   const available=state==='available';
   const messages={
-    checking:'正在检查 GitHub 上的版本…',
-    available:'发现新版本 v'+version,
-    current:'当前已是最新版本。',
-    empty:'发布页暂时没有可用的 Android 安装包。',
-    limited:'GitHub 暂时限制了请求次数，请稍后再试。',
-    error:'无法连接更新服务，请检查网络后重试。离线求解仍然可用。'
+    checking:tr('正在检查 GitHub 上的版本…'),
+    available:tr('发现新版本 v')+version,
+    current:tr('当前已是最新版本。'),
+    empty:tr('发布页暂时没有可用的 Android 安装包。'),
+    limited:tr('GitHub 暂时限制了请求次数，请稍后再试。'),
+    error:tr('无法连接更新服务，请检查网络后重试。离线求解仍然可用。')
   };
-  $('updates').textContent=available?'有新版本':'检查更新';
+  $('updates').textContent=available?tr('有新版本'):tr('检查更新');
   $('updates').classList.toggle('available',available);
   $('updateMessage').textContent=messages[state];
   $('download').hidden=!available;
@@ -513,3 +527,32 @@ $('autoUpdate').onchange=()=>Mason.setAutoUpdate($('autoUpdate').checked);
 $('installed').textContent='Mason Solver  ·  v'+Mason.version();
 $('autoUpdate').checked=Mason.autoUpdate();
 if($('autoUpdate').checked) Mason.check(false);
+
+function resetSolve(){
+  $('solve').replaceChildren(tr('求解传递函数')+' ');
+  make('span',$('solve'),'→');
+}
+$('language').onclick=()=>languagePanel.showModal();
+$('closeLanguage').onclick=()=>languagePanel.close();
+languagePanel.onchange=event=>{
+  const mode=event.target.value;
+  Mason.setLanguage(mode);
+  languagePanel.close();
+  applyLanguage(mode);
+  window.syncTheme();
+  examples=localizedExamples();
+  for(const row of $('rows').children){
+    row.querySelectorAll('input').forEach((input,i)=>input.setAttribute('aria-label',tr(columnNames[i])));
+    row.querySelector('.delete').setAttribute('aria-label',tr('删除此支路'));
+  }
+  if(running) $('solve').textContent=tr('正在本机求解…');
+  else resetSolve();
+  if(updateState!=='idle') window.updateStatus(updateState,updateVersion);
+  else $('updates').textContent=tr('检查更新');
+  if(!$('error').hidden) $('error').textContent=bridgeMessage(lastError);
+  $('themeError').hidden=true;
+  const data=read();
+  labelCase(data);
+  draw(data);
+  if(!$('results').hidden) render(answer,true);
+};

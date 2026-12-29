@@ -83,7 +83,7 @@ function renderSketch(g,nodes,edges,inputs,outputs,editing,metrics=measureGains(
     drawNode(g,text,x,y,r,name,port);
     if(editing&&port){
       const input=inputs.includes(name);
-      const badge=text(x,y-25,(input?'入':'出')+((input?inputs:outputs).indexOf(name)+1),'var(--on-plot)',11);
+      const badge=text(x,y-25,(input?tr('入'):tr('出'))+((input?inputs:outputs).indexOf(name)+1),'var(--on-plot)',11);
       badge.setAttribute('stroke','var(--plot)');
       badge.setAttribute('stroke-width',4);
       badge.setAttribute('paint-order','stroke');
@@ -142,8 +142,8 @@ function installSketch(){
     }
     $('undoSketch').disabled=!history.length;
     $('clearSketch').disabled=!nodes.length;
-    $('sketchStatus').textContent=nodes.length+' 节点 · '+edges.length+' 支路　输入 '+(src.map(optionName).join('、')||'—')+'　输出 '+(dst.map(optionName).join('、')||'—');
-    hint(moving?'拖动节点调整位置，拖动空白处平移画布。':'点空白处加节点，拖到另一节点连线。点节点设端口，点支路改增益。');
+    $('sketchStatus').textContent=graphCount(nodes.length,edges.length)+tr('　输入 ')+(src.map(optionName).join(listSeparator())||'—')+tr('　输出 ')+(dst.map(optionName).join(listSeparator())||'—');
+    hint(moving?tr('拖动节点调整位置，拖动空白处平移画布。'):tr('点空白处加节点，拖到另一节点连线。点节点设端口，点支路改增益。'));
   }
   function mode(move){
     moving=move;
@@ -163,7 +163,7 @@ function installSketch(){
     remember();
     model=empty();
     mode(false);
-    hint('已清空，可撤销。第一个节点默认为输入，最后一个为输出。');
+    hint(tr('已清空，可撤销。第一个节点默认为输入，最后一个为输出。'));
   };
   $('editGraph').onclick=()=>{
     if(running||csvPending) return;
@@ -231,9 +231,9 @@ function installSketch(){
       y:clamp(Math.round(p.y),topEdge+50,topEdge+canvas.clientHeight-42)};
   }
   function addPoint(p){
-    if(model.nodes.length>=64){hint('最多 64 个节点');return;}
+    if(model.nodes.length>=64){hint(tr('最多 64 个节点'));return;}
     const pos=position(p);
-    if(model.nodes.some(n=>distance(n,pos)<56)){hint('两个节点太近，请点远一点。');return;}
+    if(model.nodes.some(n=>distance(n,pos)<56)){hint(tr('两个节点太近，请点远一点。'));return;}
     remember();
     model.nodes.push({name:nextName(),...pos});
     automaticPorts();
@@ -246,7 +246,7 @@ function installSketch(){
     $('roleForm').hidden=!node;
     $('gainForm').hidden=node;
     $('removeItem').hidden=!remove;
-    $('removeItem').textContent=node?'删除节点及连线':'删除支路';
+    $('removeItem').textContent=node?tr('删除节点及连线'):tr('删除支路');
     $('removeItem').onclick=()=>{remember();remove();inspector.close();redraw();};
     $('saveItem').onclick=()=>{
       const before=snapshot(),error=save();
@@ -262,14 +262,14 @@ function installSketch(){
     role.value=model.src.includes(name)?'src':model.dst.includes(name)?'dst':'inner';
     const current=role.value;
     $('addLoop').onclick=()=>{inspector.close();editEdge(name,name);};
-    inspect('节点 '+optionName(name),true,()=>{
+    inspect(tr('节点 ')+optionName(name),true,()=>{
       model.nodes=model.nodes.filter(o=>o!==n);
       model.edges=model.edges.filter(([a,b])=>a!==name&&b!==name);
       for(const k of ['src','dst']) model[k]=model[k].filter(s=>s!==name);
       automaticPorts();
     },()=>{
       if(role.value===current) return;
-      if(role.value!=='inner'&&model[role.value].length>=5) return '每组最多 5 个端口';
+      if(role.value!=='inner'&&model[role.value].length>=5) return tr('每组最多 5 个端口');
       model.auto=false;
       for(const k of ['src','dst']) model[k]=model[k].filter(s=>s!==name);
       if(role.value!=='inner') model[role.value].push(name);
@@ -280,15 +280,15 @@ function installSketch(){
   gainField.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('saveItem').click();}};
   function editEdge(a,b,index=-1){
     const fresh=index<0;
-    if(fresh&&model.edges.length>=32){hint('最多 32 条支路。');return;}
+    if(fresh&&model.edges.length>=32){hint(tr('最多 32 条支路。'));return;}
     let i=1;
     const used=new Set(model.edges.map(row=>canonical(row[2])));
     while(used.has('G'+i)) i++;
     gainField.value=fresh?'G'+i:model.edges[index][2];
-    inspect((fresh?'新支路':'第 '+(index+1)+' 行')+' · '+optionName(a)+' → '+optionName(b),
+    inspect((fresh?tr('新支路'):tr('第 {0} 行',index+1))+' · '+optionName(a)+' → '+optionName(b),
       false,fresh?null:()=>model.edges.splice(index,1),()=>{
         const raw=gainField.value.trim();
-        if(!raw) return '请输入增益';
+        if(!raw) return tr('请输入增益');
         if(fresh) model.edges.push([a,b,raw]);
         else model.edges[index][2]=raw;
       });
@@ -362,7 +362,7 @@ function installSketch(){
         const target=closest(p);
         redraw();
         if(target) editEdge(t.node.name,target.name);
-        else hint('请拖到目标节点上松手。');
+        else hint(tr('请拖到目标节点上松手。'));
       }
     }else if(t.node) editNode(t.node);
     else{

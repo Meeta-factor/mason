@@ -2,6 +2,16 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 语言 / Language / 言語（0.10.0）
+
+点击顶部地球图标，选择「跟随系统」、简体中文、English 或日本語。默认跟随系统，其他系统语言使用英文。设置保存在本机，切换时保留模型、选中的支路及求解通道。
+
+Tap the globe to change the interface language. In **Edit graph**, tap empty space to add a node and drag between nodes to connect them. Tap a branch to edit its gain. Tap **Done**, then **Solve**.
+
+画面上部の地球アイコンから言語を選べます。「グラフ編集」で余白をタップしてノードを追加し、ノード間をドラッグして接続します。枝をタップしてゲインを編集し、「完了」→「伝達関数を求める」を選びます。
+
+节点名支持汉字、平假名和片假名，增益变量仍使用英文字母。导入 CSV 还可使用「始点,終点,ゲイン」表头。导出时保留通用英文表头和端口顺序，YAML 键、公式和模型数据不随界面语言改变。
+
 ## 画图编辑与导出 CSV（0.9.0）
 
 在信号流图下点「画图编辑」。可以接着编辑现有模型，或点「清空」从零画图。「撤销」可恢复最近的改动，「取消」放弃本次画图，「完成」把节点位置和支路存入本机草稿并更新支路表。
@@ -153,5 +163,6 @@ python3.12 -m unittest discover -s android/tests -p 'test_*.py' -v
 python3.12 -m pip install playwright
 python3.12 -m playwright install chromium
 python3.12 android/tests/viewer_check.py android/app/build/outputs/apk/debug/app-debug.apk
+python3.12 android/tests/language_check.py android/app/build/outputs/apk/debug/app-debug.apk
 python3.12 android/tests/sketch_check.py android/app/build/outputs/apk/debug/app-debug.apk
 ```
