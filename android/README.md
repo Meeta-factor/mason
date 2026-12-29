@@ -1,10 +1,14 @@
-# Mason Solver for Android
+# Mason Solver 安卓使用指南
+
+**ZH** · [EN](INTERNATIONAL.md) · [JA](README.ja.md)
+
+[隐私说明](PRIVACY.zh.md) · [本地签名](tools/README.md) · [版本说明](releases/0.17.0.zh.md)
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
 ## 国际版（0.17.0）
 
-[English / 日本語](INTERNATIONAL.md) · [隐私说明](PRIVACY.md) · [本地签名](tools/README.md)
+[0.17.0 发布页](https://github.com/Meeta-factor/mason/releases/tag/android-v0.17.0)中的 APK 沿用预览版包名和调试签名。已安装同一版本的用户无需重装。
 
 国际版正式包使用独立包名 `io.github.meetafactor.mason.international`，可以和试用版共存。试用包沿用 0.16.0 的预览包名。只有签名一致时才可覆盖升级。请先导出重要模型的 CSV，保留原版以便查阅节点布局和偏好。两个包不会自动共享模型库。
 
@@ -47,7 +51,7 @@
 - 图上方显示输入输出类型，例如 SISO 或 MIMO。有下拉箭头时点模型名可展开简介，再点收起。
 - 图下方保留画图编辑、导入 CSV 和导出 CSV。点图中箭头或公式可定位支路，点右下角「论文插图」可导出。横屏宽度足够时，左侧显示图，右侧显示编辑区或求解结果。
 
-## 论文插图 / Export figure / 論文用の図（0.11.0）
+## 论文插图（0.11.0）
 
 在普通视图点信号流图右下角的「论文插图」。选择配色、印刷宽度、公式大小和节点名的显示方式，检查预览，再点「保存插图」选择本机文件位置。预览支持 2× 放大和拖动标注。切换节点名显示方式或公式大小会重新排版，关闭面板会清除微调。图中有选中支路时可勾选「保留高亮」。导出不改动草稿、主题、求解输入或 CSV。
 
@@ -57,15 +61,11 @@
 
 印刷宽度预设为 85、120、180 mm，请按目标期刊调整。密集交叉图要检查标注归属及最终字号。导出沿用当前节点位置，图中增益无需先求解。绘图预览不会检查模型数学有效性。KaTeX 字形在构建时由 JDK 提取，中文及日文节点使用设备字体轮廓。
 
-## 语言 / Language / 言語（0.10.0）
+## 语言（0.10.0）
 
-点击顶部地球图标，选择「跟随系统」、简体中文、English 或日本語。默认跟随系统，其他系统语言使用英文。设置保存在本机，切换时保留模型、选中的支路及求解通道。
+点击顶部地球图标，选择「跟随系统」、简体中文、英语或日语。默认跟随系统，其他系统语言使用英文。设置保存在本机，切换时保留模型、选中的支路及求解通道。
 
-Tap the globe to change the interface language. In **Edit graph**, tap empty space to add a node and drag between nodes to connect them. Tap a branch to edit its gain. Tap **Done**, then **Solve**.
-
-画面上部の地球アイコンから言語を選べます。「グラフ編集」で余白をタップしてノードを追加し、ノード間をドラッグして接続します。枝をタップしてゲインを編集し、「完了」→「伝達関数を求める」を選びます。
-
-节点名支持汉字、平假名和片假名，增益变量仍使用英文字母。导入 CSV 还可使用「始点,終点,ゲイン」表头。导出时保留通用英文表头和端口顺序，YAML 键、公式和模型数据不随界面语言改变。
+节点名支持汉字、平假名和片假名，增益变量仍使用英文字母。导入 CSV 还支持日语表头。导出时保留通用英文表头和端口顺序，YAML 键、公式和模型数据不随界面语言改变。
 
 ## 画图编辑与导出 CSV（0.9.0）
 
@@ -189,6 +189,14 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 - 画布和支路表共用同一份模型。桌面端的 python-control、TikZ 和 Streamlit 未打包。
 
 ## 构建
+
+在 `android` 目录下运行以下命令可构建国际版。签名前请阅读[本地签名说明](tools/README.md)。若要构建与 GitHub 预览包同包名的版本，追加 `-PmasonPreview`。覆盖安装还需使用原签名。
+
+```sh
+./gradlew :app:assembleRelease -PmasonInternational -PmasonAbi=arm64-v8a
+```
+
+### 调试构建
 
 完整克隆仓库，在 Android Studio 中打开 `android/` 目录，或者使用命令行。需要 JDK 17 或 21、Python 3.12、Android SDK 36 和 Build Tools 35.0.0。首次构建需联网下载构建工具与依赖。设置 `ANDROID_HOME` 或在 `local.properties` 中指定 `sdk.dir`。
 

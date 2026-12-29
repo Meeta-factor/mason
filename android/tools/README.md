@@ -1,5 +1,9 @@
 # Mason Solver 国际版离线签名
 
+**ZH** · [EN](README.en.md) · [JA](README.ja.md)
+
+[使用指南](../README.md) · [隐私说明](../PRIVACY.zh.md) · [版本说明](../releases/0.17.0.zh.md)
+
 在 Windows 11 或 Ubuntu 终端运行。需要完整 JDK 17，含 java 和 keytool。请先解压整个压缩包，进入解压目录。签名过程不需要 Android Studio、Android SDK、Python 或联网。使用源码自行组装工具时，从 Google Maven 获取原版 `com.android.tools.build:apksig:8.9.2`，与 Java 源文件和未签名的 APK 放在同一目录。
 
 ## 首次创建正式密钥

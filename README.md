@@ -2,9 +2,8 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 # Mason Solver
 
-[Android · International edition](android/INTERNATIONAL.md) · [中文使用指南](android/README.md) · [Privacy / 隐私 / プライバシー](android/PRIVACY.md)
+Android 使用指南　[ZH](android/README.md) · [EN](android/INTERNATIONAL.md) · [JA](android/README.ja.md)
 
-> Symbolic Mason Gain Formula Solver for Control Systems
 > 基于符号计算的信号流图传递函数求解工具
 
 ---
@@ -127,13 +126,13 @@ show_result(info,entry=("C1","R2"))
 
 ---
 
-## 🎉 Examples
+## 🎉 示例
 
-- `examples/solver.ipynb` – basic usage
-- `examples/control.ipynb` – control interface
-- `examples/load.ipynb` – classic control example
-- `examples/loop3.ipynb` – multi-loops example
-- `examples/shannon.ipynb` – shannon example
+- `examples/solver.ipynb` – 基本用法
+- `examples/control.ipynb` – 控制系统接口
+- `examples/load.ipynb` – 经典控制系统
+- `examples/loop3.ipynb` – 多回路系统
+- `examples/shannon.ipynb` – Shannon–Happ 求解
 ---
 
 ## 📊 功能特性
@@ -233,13 +232,13 @@ $$\frac{1}{G}=1-\sum L_i+\sum L_iL_j-\sum L_iL_jL_k+\cdots=0$$
 
 ## 👤 作者
 
-* Meta(Meeta-factor)（Control Engineering Student）
+* Meta(Meeta-factor)（控制工程专业学生）
 
 ---
 
-## 📜 License
+## 📜 许可证
 
-This project is licensed under the MIT License.
+本项目采用 [MIT 许可证](LICENSE)。
 
 ---
 
