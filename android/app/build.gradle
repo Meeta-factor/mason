@@ -3,18 +3,22 @@ apply plugin: 'com.chaquo.python'
 
 android {
     namespace 'io.github.meetafactor.mason'
-    compileSdk 35
+    compileSdk 36
     buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId 'io.github.meetafactor.mason'
         minSdk 26
-        targetSdk 35
-        versionCode 18
-        versionName '0.16.0'
-        // Optional parallel install for test builds signed with a different key.
+        targetSdk 36
+        versionCode 19
+        versionName '0.17.0'
+        // Preview retains the 0.16 sandbox. International releases have a new signing lineage.
+        def international = project.hasProperty('masonInternational')
         def preview = project.hasProperty('masonPreview')
         if (preview) applicationIdSuffix '.preview.parallel.theme'
-        manifestPlaceholders = [appLabel: 'Mason Solver']
+        else if (international) applicationIdSuffix '.international'
+        buildConfigField 'boolean', 'INTERNATIONAL', international.toString()
+        buildConfigField 'boolean', 'PREVIEW', preview.toString()
+        manifestPlaceholders = [appLabel: international && preview ? 'Mason Solver Preview' : 'Mason Solver']
         ndk { abiFilters (project.findProperty('masonAbi') ?: 'arm64-v8a') }
     }
     compileOptions {

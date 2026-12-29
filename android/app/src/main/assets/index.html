@@ -125,7 +125,9 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
      <button id="homeGuide" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>使用手册</button>
     </div>
     <p id="homeError" role="alert" hidden></p>
-    <label class="homeSkip"><input id="skipWelcome" type="checkbox">启动时直接进入编辑器</label>
+    <div class="homeBottom"><label class="homeSkip"><input id="skipWelcome" type="checkbox">启动时直接进入编辑器</label>
+     <button id="homePrivacy" aria-haspopup="dialog" aria-controls="updatePanel">隐私说明</button>
+    </div>
    </div>
   </div>
  </div>
@@ -385,11 +387,19 @@ document.documentElement.dataset.theme=Mason.isDark()?'dark':'light';
 <dialog id="updatePanel" aria-labelledby="updateTitle">
  <div class="row"><h2 id="updateTitle">关于与更新</h2><button id="dismiss" aria-label="关闭">×</button></div>
  <div id="installed"></div>
+ <details id="privacy">
+  <summary>隐私说明</summary>
+  <strong>模型保存在本机</strong>
+  <p>绘图和求解均在本机完成。无需账号，无广告或使用情况分析。草稿、模型库和偏好保存在应用内。</p>
+  <p>清除应用存储空间会移除本地数据。导出的文件需另行删除。复制的公式会写入系统剪贴板。</p>
+  <strong>可选的网络访问</strong>
+  <p>检查更新时，GitHub 会收到 IP 地址和应用标识，不会收到模型或公式。自动检查默认关闭。发布页和下载链接在外部浏览器中打开。</p>
+ </details>
  <div id="updateMessage" role="status" aria-live="polite"></div>
  <button id="download" hidden>在浏览器中下载新版</button>
  <label class="check"><input id="autoUpdate" type="checkbox">启动时自动检查更新</label>
  <p>自动检查每 24 小时最多一次。仅向 GitHub 查询版本，不上传模型。下载和安装需手动确认。</p>
- <div class="row"><button id="releases">查看发布页 ↗</button><button id="retry">重新检查</button></div>
+ <div class="row"><button id="releases">查看发布页 ↗</button><button id="retry">检查更新</button></div>
 </dialog>
 <script>
 (()=>{

@@ -863,3 +863,12 @@ dialog#lesson:not(#viewer),dialog#handbook:not(#viewer) {width:min(100%,720px);m
  #productIntro * {animation:none!important;transition:none!important}
  .tourTouch {display:none}
 }
+
+.homeBottom {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:16px}
+#homePrivacy {font-size:13px;color:var(--green);padding:0 4px;min-height:44px}
+#privacy {margin-top:12px;font-size:14px;line-height:1.6}
+#privacy summary {color:var(--green);padding:10px 0;cursor:pointer;font-weight:600}
+#privacy strong {display:block;margin-bottom:4px}
+#updateMessage:empty {display:none}
+#updatePanel {max-height:88vh;overflow-y:auto}
+#updatePanel .row:last-child {flex-wrap:wrap}

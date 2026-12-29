@@ -2,6 +2,14 @@
 
 这是可离线使用的 Android 测试版。安装后直接启动，所有计算均在设备上完成。从 0.3.0 起，应用申请网络权限用于查询版本。WebView 仍然阻止网络加载，求解和排版均可离线使用。默认构建面向 Pixel 7 等 ARM64 设备，最低 Android 8.0，推荐使用新版 Android System WebView。
 
+## 国际版（0.17.0）
+
+[English / 日本語](INTERNATIONAL.md) · [隐私说明](PRIVACY.md) · [本地签名](tools/README.md)
+
+国际版正式包使用独立包名 `io.github.meetafactor.mason.international`，可以和试用版共存。试用包沿用 0.16.0 的预览包名。只有签名一致时才可覆盖升级。请先导出重要模型的 CSV，保留原版以便查阅节点布局和偏好。两个包不会自动共享模型库。
+
+欢迎页底部的「隐私说明」可离线打开。语言跟随系统，中文和日语以外默认英语，也可点地球图标切换。GitHub 更新检查默认关闭，覆盖升级会沿用原来的设置。
+
 ## 首次使用与产品介绍（0.16.0）
 
 新安装的用户会在启动动画后看到三页产品介绍，依次展示信号流图绘制、离线求解和论文插图导出。可左右滑动、点进度指示或点「下一页」。点「跳过」回到欢迎页，点「直接使用」进入编辑器，最后一页也可以点「开始练习」进入七步教程。介绍页的地球图标可切换语言。
@@ -134,7 +142,7 @@ colors:
 
 ## 检查更新
 
-点顶部模型库左侧的圆形箭头查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
+点顶部模型库左侧的圆形箭头，再点「检查更新」查询 [GitHub Releases](https://github.com/Meeta-factor/mason/releases)。可以选择「启动时自动检查更新」，默认关闭。开启后，启动时每 24 小时最多自动查询一次，发现新版后顶部显示「有新版本」。手动检查不受此限制。网络不可用时可继续编辑和求解。查询使用公开的 GitHub 接口，不发送模型或计算结果。
 
 点「在浏览器中下载新版」后，手机浏览器负责下载，用户手动打开 APK 并确认安装。应用不会自动安装或申请安装应用权限。查看发布页也会打开外部浏览器。
 
@@ -142,9 +150,9 @@ colors:
 
 仅推送分支代码不会触发更新。维护者需按以下约定创建 GitHub Release。
 
-1. 递增 `versionCode` 和三段式 `versionName`。例如下一版可使用 `8` 和 `0.8.0`。
+1. 递增 `versionCode` 和三段式 `versionName`。
 2. 构建 ARM64 包，核对包名和签名证书。用于覆盖现有安装的 APK 必须沿用原签名，签名私钥不得提交仓库。可用 Android Build Tools 的 `apksigner verify --print-certs` 比较新旧 APK。
-3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.8.0`。上传 `MasonSolver-0.8.0-arm64.apk` 或 `MasonSolver-0.8.0-arm64-debug.apk`，版本必须和标签一致。公开测试包应明确标注调试构建。
+3. 以对应的 Android 提交为目标创建正式发布，标签格式为 `android-v0.17.0`。正式国际版采用 `MasonSolver-0.17.0-international-arm64.apk`，试用版采用 `MasonSolver-0.17.0-international-preview-arm64.apk`。两者独立匹配，旧版本仍只识别原来的命名。首次从 0.16.0 切换需要手动下载安装。
 4. 客户端从最近 100 条发布记录中按数字版本选取最高的兼容条目，忽略草稿、预发布、其他架构和非本仓库下载地址。若没有符合条件的 APK，会明确提示暂无可用安装包。
 
 可用 JDK 17+ 和 `org.json:json:20250517` 在仓库根目录运行更新逻辑测试。将 `JSON_JAR` 指向本地依赖文件。附加 `--live` 可额外访问实际发布接口。
@@ -182,7 +190,7 @@ java -cp "build/update-tests:$JSON_JAR" io.github.meetafactor.mason.UpdateChecks
 
 ## 构建
 
-完整克隆仓库，在 Android Studio 中打开 `android/` 目录，或者使用命令行。需要 JDK 17 或 21、Python 3.12、Android SDK 35 和 Build Tools 35.0.0。首次构建需联网下载构建工具与依赖。设置 `ANDROID_HOME` 或在 `local.properties` 中指定 `sdk.dir`。
+完整克隆仓库，在 Android Studio 中打开 `android/` 目录，或者使用命令行。需要 JDK 17 或 21、Python 3.12、Android SDK 36 和 Build Tools 35.0.0。首次构建需联网下载构建工具与依赖。设置 `ANDROID_HOME` 或在 `local.properties` 中指定 `sdk.dir`。
 
 ```bash
 cd android

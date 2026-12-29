@@ -23,6 +23,12 @@ final class UpdateClient {
         "android-v([0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8})");
     private static final int MAX_BYTES = 2 * 1024 * 1024;
 
+    enum Channel {
+        LEGACY("arm64"), PREVIEW("international-preview-arm64"), INTERNATIONAL("international-arm64");
+        final String suffix;
+        Channel(String suffix) { this.suffix = suffix; }
+    }
+
     static final class Release {
         final String version;
         final String download;
@@ -45,7 +51,7 @@ final class UpdateClient {
         return false;
     }
 
-    static Release select(String body) throws JSONException {
+    static Release select(String body, Channel channel) throws JSONException {
         JSONArray releases = new JSONArray(body);
         Release best = null;
         for (int i = 0; i < releases.length(); i++) {
@@ -57,13 +63,14 @@ final class UpdateClient {
             if (best != null && !newer(version, best.version)) continue;
             JSONArray assets = release.optJSONArray("assets");
             if (assets == null) continue;
-            String prefix = "MasonSolver-" + version + "-arm64";
+            String prefix = "MasonSolver-" + version + "-" + channel.suffix;
             for (int j = 0; j < assets.length(); j++) {
                 JSONObject item = assets.getJSONObject(j);
                 String name = item.optString("name");
                 if (!"uploaded".equals(item.optString("state")) || item.optLong("size",0) <= 0)
                     continue;
-                if (!name.equals(prefix + ".apk") && !name.equals(prefix + "-debug.apk")) continue;
+                if (!name.equals(prefix + ".apk") &&
+                        !(channel == Channel.LEGACY && name.equals(prefix + "-debug.apk"))) continue;
                 Release candidate = new Release(version, name);
                 if (!candidate.download.equals(item.optString("browser_download_url"))) continue;
                 best = candidate;
@@ -73,7 +80,7 @@ final class UpdateClient {
         return best;
     }
 
-    static Release fetch() throws IOException, JSONException {
+    static Release fetch(Channel channel) throws IOException, JSONException {
         HttpURLConnection conn = (HttpURLConnection) new URL(API).openConnection();
         conn.setInstanceFollowRedirects(false);
         conn.setUseCaches(false);
@@ -92,7 +99,7 @@ final class UpdateClient {
                     if (out.size() + count > MAX_BYTES) throw new IOException("Response too large");
                     out.write(data, 0, count);
                 }
-                return select(out.toString(StandardCharsets.UTF_8.name()));
+                return select(out.toString(StandardCharsets.UTF_8.name()), channel);
             }
         } finally {
             conn.disconnect();

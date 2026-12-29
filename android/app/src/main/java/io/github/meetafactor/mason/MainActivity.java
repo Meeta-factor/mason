@@ -50,6 +50,9 @@ public final class MainActivity extends Activity {
     private final AtomicBoolean busy = new AtomicBoolean();
     private static final ExecutorService UPDATES = Executors.newSingleThreadExecutor();
     private boolean checking;
+    private static final UpdateClient.Channel CHANNEL = !BuildConfig.INTERNATIONAL
+            ? UpdateClient.Channel.LEGACY : BuildConfig.PREVIEW
+            ? UpdateClient.Channel.PREVIEW : UpdateClient.Channel.INTERNATIONAL;
     private UpdateClient.Release pending;
     private FrameLayout root;
     private WebView page;
@@ -184,7 +187,7 @@ public final class MainActivity extends Activity {
         notifyUpdate("checking", "");
         UPDATES.execute(() -> {
             try {
-                UpdateClient.Release found = UpdateClient.fetch();
+                UpdateClient.Release found = UpdateClient.fetch(CHANNEL);
                 runOnUiThread(() -> {
                     checking = false;
                     if (found == null) notifyUpdate("empty", "");
@@ -596,6 +599,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> MainActivity.this.expandDiagram(open));
         }
         @JavascriptInterface public String examples() { return asset("examples.json"); }
+        @JavascriptInterface public String edition() { return CHANNEL.name(); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public boolean autoUpdate() { return draft.getBoolean("autoUpdate", false); }
         @JavascriptInterface public void setAutoUpdate(boolean enabled) {

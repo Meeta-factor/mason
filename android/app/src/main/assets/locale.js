@@ -1,6 +1,15 @@
 'use strict';
 // Source strings are also the zh-CN fallback. Only translate UI strings, never model data.
 const messages = {
+  "隐私说明": ["Privacy", "プライバシー"],
+  "国际版 · 试用": ["International preview", "国際版 · プレビュー"],
+  "国际版": ["International", "国際版"],
+  "模型保存在本机": ["Your models stay on this device", "モデルは端末内に保存"],
+  "绘图和求解均在本机完成。无需账号，无广告或使用情况分析。草稿、模型库和偏好保存在应用内。": ["Drawing and solving work offline. No account, ads or usage analytics. The app stores drafts, saved models and preferences locally.", "作図と計算はオフラインで行います。アカウントは不要で、広告や利用状況の解析はありません。下書き、モデル、設定は端末内に保存します。"],
+  "清除应用存储空间会移除本地数据。导出的文件需另行删除。复制的公式会写入系统剪贴板。": ["Clearing app storage deletes local data. Delete exported files separately. Copying a formula puts it on the system clipboard.", "アプリのストレージを消去すると端末内のデータが削除されます。書き出したファイルは別途削除してください。コピーした数式はクリップボードに入ります。"],
+  "可选的网络访问": ["Optional network access", "任意のネットワーク通信"],
+  "检查更新时，GitHub 会收到 IP 地址和应用标识，不会收到模型或公式。自动检查默认关闭。发布页和下载链接在外部浏览器中打开。": ["When you check for updates, GitHub receives your IP address and the app’s user agent. Models and equations are never sent. Automatic checks are off by default. Release and download links open in your browser.", "更新確認時に GitHub に IP アドレスとアプリのユーザーエージェントが送信されます。モデルや数式は送信しません。自動確認は初期設定でオフです。リリースとダウンロードのリンクはブラウザで開きます。"],
+
   "产品介绍": ["App tour", "アプリ紹介"],
   "下一页": ["Next", "次へ"],
   "直接使用": ["Open workspace", "すぐに使う"],
@@ -144,7 +153,7 @@ const messages = {
   "跟随系统": ["System default", "システム設定"],
   "切换主题": ["Change theme", "テーマを切り替え"],
   "切换主题，当前": ["Current theme · ", "現在のテーマ · "],
-  "检查更新": ["Updates", "更新"],
+  "检查更新": ["Check for updates", "更新を確認"],
   "外观主题": ["Appearance", "外観"],
   "关闭主题设置": ["Close theme settings", "テーマ設定を閉じる"],
   "浅色": ["Light", "ライト"],

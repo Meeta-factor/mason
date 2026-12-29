@@ -495,16 +495,21 @@ window.updateStatus=(state,version)=>{
   $('download').hidden=!available;
   $('retry').disabled=state==='checking';
 };
-$('updates').onclick=()=>{
+function showAbout(privacy){
+  const channel=Mason.edition?.();
+  const edition=channel==='PREVIEW'?tr('国际版 · 试用'):channel==='INTERNATIONAL'?tr('国际版'):'';
+  $('installed').textContent=['Mason Solver',edition,'v'+Mason.version()].filter(Boolean).join(' · ');
+  $('privacy').open=privacy;
   panel.showModal();
-  if(updateState!=='checking' && updateState!=='available') Mason.check(true);
-};
+  panel.scrollTop=0;
+}
+$('homePrivacy').onclick=()=>showAbout(true);
+$('updates').onclick=()=>showAbout(false);
 $('dismiss').onclick=()=>panel.close();
 $('retry').onclick=()=>Mason.check(true);
 $('download').onclick=()=>Mason.openUpdates(true);
 $('releases').onclick=()=>Mason.openUpdates(false);
 $('autoUpdate').onchange=()=>Mason.setAutoUpdate($('autoUpdate').checked);
-$('installed').textContent='Mason Solver  ·  v'+Mason.version();
 $('autoUpdate').checked=Mason.autoUpdate();
 if($('autoUpdate').checked) Mason.check(false);
 
@@ -592,7 +597,7 @@ window.backFromWelcome=()=>{
     else closeIntro();
   }else if(homeFromEditor) hideWelcome();
 };
-for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog','lesson','handbook']){
+for(const id of ['languagePanel','themePanel','palette','csvPanel','catalog','lesson','handbook','updatePanel']){
   const panel=$(id);
   new MutationObserver(()=>{
     if(!home.hidden){

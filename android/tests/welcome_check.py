@@ -21,7 +21,8 @@ def check(browser, apk):
             window.Mason={
               examples:()=>JSON.stringify(models), restore:()=>draft, save:v=>draft=v,
               theme:()=>mode, setTheme:v=>mode=v, isDark:()=>mode==='dark', colors:()=>'{}',
-              version:()=>'0.14.0', autoUpdate:()=>false, language:()=>lang, setLanguage:v=>lang=v,
+              edition:()=>'PREVIEW', check:manual=>window.checked=manual,
+              version:()=>'0.17.0', autoUpdate:()=>false, language:()=>lang, setLanguage:v=>lang=v,
               animateLaunch:()=>animated, showWelcome:()=>!skip, skipWelcome:()=>skip,
               setSkipWelcome:v=>skip=v, homeBackEnabled:v=>window.backEnabled=v,
               chooseCsv:()=>window.picking=true, solve:d=>window.request=d
@@ -82,6 +83,13 @@ def check(browser, apk):
         p.tap('#homeLang')
         p.tap(f'#languagePanel input[value={lang}]')
         assert p.locator('html').get_attribute('lang').startswith(lang)
+        p.tap('#homePrivacy')
+        assert p.is_visible('#privacy p:first-of-type')
+        assert p.inner_text('#privacy summary') == dict(en='Privacy', ja='プライバシー', zh='隐私说明')[lang]
+        assert '0.17.0' in p.inner_text('#installed')
+        assert not p.evaluate('window.checked')
+        p.evaluate('window.backFromWelcome()')
+        assert not p.is_visible('#updatePanel') and p.is_visible('#welcome')
         for w, h in [(320, 660), (393, 851), (851, 393)]:
             p.set_viewport_size(dict(width=w, height=h))
             assert p.evaluate("""()=>{

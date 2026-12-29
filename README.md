@@ -2,6 +2,8 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 # Mason Solver
 
+[Android · International edition](android/INTERNATIONAL.md) · [中文使用指南](android/README.md) · [Privacy / 隐私 / プライバシー](android/PRIVACY.md)
+
 > Symbolic Mason Gain Formula Solver for Control Systems
 > 基于符号计算的信号流图传递函数求解工具
 

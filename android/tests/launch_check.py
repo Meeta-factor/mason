@@ -58,6 +58,9 @@ def check(browser, html, cases, mode, lang):
         assert not issues, (mode, lang, w, issues)
     page.tap('#updates')
     assert page.locator('#updatePanel').is_visible()
+    assert not page.evaluate('window.checked')
+    page.tap('#retry')
+    assert page.evaluate('window.checked')
     assert not errors, errors
     page.close()
 
