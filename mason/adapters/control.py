@@ -40,22 +40,23 @@ def matrix_to_control_tf(Gsym, s, subs_dict=None):
 
 def matrix_to_control_ss(Gsym, s, subs_dict=None, minimal=False):
     """
-    将 SymPy 传函矩阵 Gsym 转成 python-control 的 StateSpace 对象
+    Convert a SymPy transfer matrix to a python-control state-space model.
 
-    参数
-    ----
+    Parameters
+    ----------
     Gsym : sympy.Matrix
-        元素为关于 s 的有理表达式
+        Transfer matrix whose entries are rational functions of s.
     s : sympy.Symbol
-        拉普拉斯变量
+        Laplace variable.
     subs_dict : dict, optional
-        参数代入字典
-    minimal : bool, default=False
-        是否做最小实现
+        Numerical substitutions for symbolic parameters other than s.
+    minimal : bool, optional
+        Compute a minimal realization if True. The default is False.
 
-    返回
-    ----
+    Returns
+    -------
     ss_sys : control.StateSpace
+        State-space realization of the transfer matrix.
     """
     tf_sys = matrix_to_control_tf(Gsym, s, subs_dict=subs_dict)
     ss_sys = ct.tf2ss(tf_sys)

@@ -40,26 +40,23 @@ class BaseSFGSolver(ABC):
 
     def add_edge(self, u, v, gain):
         """
-        gain 可以是:
-        - SymPy 符号/表达式
-        - 字符串，如 'G1', '-H1', 'G2*H3'
+        Add an edge from u to v with the given gain.
+
+        The gain can be a SymPy symbol, an expression or a string such as
+        'G1', '-H1' or 'G2*H3'.
         """
         self.G.add_edge(u, v, gain=sp.sympify(gain))
 
     def add_edges_from(self, edge_list):
         """
-        批量添加边。
-
-        edge_list: [(u, v, gain), ...]
+        Add each (u, v, gain) tuple in edge_list to the graph.
         """
         for u, v, gain in edge_list:
             self.add_edge(u, v, gain)
 
     def path_gain(self, path):
         """
-        path: [n0, n1, n2, ...]
-
-        前向通路增益等于路径上所有边增益的连乘。
+        Multiply the edge gains along a forward path given as [n0, n1, n2, ...].
         """
         gain = sp.Integer(1)
         for i in range(len(path) - 1):
@@ -68,10 +65,10 @@ class BaseSFGSolver(ABC):
 
     def loop_gain(self, cycle):
         """
-        networkx.simple_cycles 返回的 cycle 形如 [a, b, c]
-        实际闭环边为 a->b, b->c, c->a
+        Compute the loop gain, including the edge back to the first node.
 
-        因此这里要手动把最后一个节点重新连回第一个节点。
+        NetworkX represents a cycle as [a, b, c]. The product must include
+        all three edges a -> b, b -> c and c -> a.
         """
         gain = sp.Integer(1)
         n = len(cycle)
@@ -83,23 +80,22 @@ class BaseSFGSolver(ABC):
 
     def forward_paths(self, source, sink):
         """
-        所有从 source 到 sink 的简单前向通路。
+        Return all simple forward paths from source to sink.
 
-        simple path 不允许重复经过同一节点，这和 Mason 公式中
-        “前向通路”的定义一致。
+        A forward path in Mason's formula visits each node at most once.
         """
         return list(nx.all_simple_paths(self.G, source=source, target=sink))
 
     def loops(self):
         """
-        所有简单回路。
+        Return all simple cycles in the graph.
         """
         return list(nx.simple_cycles(self.G))
 
     @staticmethod
     def non_touching(loop_group):
         """
-        判断一组回路是否两两互不接触
+        Return True if no two loops in the group share a node.
         """
         node_sets = [set(loop) for loop in loop_group]
         for i in range(len(node_sets)):
@@ -110,9 +106,9 @@ class BaseSFGSolver(ABC):
 
     def non_touching_loop_groups(self, loops):
         """
-        枚举所有“两两互不接触”的回路组合。
+        Enumerate groups of two or more pairwise non-touching loops.
 
-        返回:
+        The result maps each group size to a list of loop tuples.
         {
             2: [(loop1, loop2), ...],
             3: [(loop1, loop2, loop3), ...],
@@ -132,11 +128,12 @@ class BaseSFGSolver(ABC):
 
     def delta_from_loops(self, loops):
         """
-        根据给定 loops 计算 Δ
+        Compute the system determinant Δ from the given loops.
+
         Δ = 1 - ΣLi + ΣLiLj - ΣLiLjLk + ...
 
-        这里的高阶项只统计“互不接触回路”的乘积，这是 Mason 公式里
-        最容易漏掉的一点。
+        Each product of two or more loop gains must involve only pairwise
+        non-touching loops.
         """
         delta = sp.Integer(1)
         single_sum = sum((self.loop_gain(loop) for loop in loops), sp.Integer(0))
@@ -147,7 +144,7 @@ class BaseSFGSolver(ABC):
             term_sum = sp.Integer(0)
             for group in groups:
                 prod = sp.Integer(1)
-                # 一个 group 代表一组互不接触回路，对应 Mason 公式里的乘积项。
+                # Each group contributes one product of loop gains to Δ.
                 for loop in group:
                     prod *= self.loop_gain(loop)
                 term_sum += prod
@@ -157,28 +154,26 @@ class BaseSFGSolver(ABC):
 
     def touching_path(self, loop: Loop, path: Path) -> bool:
         """
-        回路是否接触某条前向通路。
-
-        只要共享任一节点，就视为接触。
+        Return True if the loop and the forward path share at least one node.
         """
         return bool(set(loop) & set(path))
 
     def delta_k(self, path: Path, all_loops: List[Loop]) -> Gain:
         """
-        Δ_k: 去掉所有接触 path 的回路后计算 Δ。
+        Compute the cofactor Δ_k for the k-th forward path.
 
-        这是 Mason 公式中与第 k 条前向通路对应的修正因子。
+        Exclude every loop that touches the path before computing Δ.
         """
         untouched_loops = [loop for loop in all_loops if not self.touching_path(loop, path)]
         return self.delta_from_loops(untouched_loops)
 
     def delta_k_info(self, path: Path, all_loops: List[Loop]) -> Dict[str, Any]:
         """
-        返回与某条前向通路 path 对应的 Δ_k 构造信息。
+        Describe which loops contribute to the path cofactor Δ_k.
 
-        说明：
-        - loops_used: 保留下来的、不接触该 path 的回路在 all_loops 中的索引
-        - non_touching_groups: 这些保留回路之间的高阶非接触组合，索引形式返回
+        loops_used lists the indices in all_loops of loops that avoid the path.
+        non_touching_groups uses the same indices to identify combinations
+        of those loops that are pairwise non-touching.
         """
         untouched_indices = []
         untouched_loops = []
@@ -190,7 +185,7 @@ class BaseSFGSolver(ABC):
 
         nt_groups_raw = self.non_touching_loop_groups(untouched_loops)
 
-        # 把局部组合重新映射回 all_loops 的全局索引
+        # Map indices in the filtered list back to indices in all_loops.
         local_to_global = {
             local_idx: global_idx
             for local_idx, global_idx in enumerate(untouched_indices)
@@ -226,10 +221,10 @@ class BaseSFGSolver(ABC):
         expand_result: bool = False,
     ) -> Tuple[Gain, Dict[str, Any]]:
         """
-        返回总传递函数 T = Σ(Pk * Δk) / Δ。
+        Return the transfer function T = Σ(Pk * Δk) / Δ and its derivation.
 
-        同时返回一份 debug_info，便于把每条前向通路、每个回路以及
-        最终 Δ 的组成展示出来。
+        The accompanying dictionary records the forward paths, loops and
+        terms that contribute to the system determinant Δ.
         """
         paths = self.forward_paths(source, sink)
         loops = self.loops()
@@ -355,21 +350,19 @@ class MasonSolver(BaseSFGSolver):
         expand_result: bool = False
     ) -> Tuple[Gain, Dict]:
         """
-        返回总传递函数 T = Σ(Pk * Δk) / Δ。
+        Return the transfer function T = Σ(Pk * Δk) / Δ and its derivation.
 
-        同时返回一份 debug_info，便于把每条前向通路、每个回路以及
-        最终 Δ 的组成展示出来。
+        The accompanying dictionary records the forward paths, loops and
+        terms that contribute to the system determinant Δ.
         """
         return super().transfer_function(source, sink, expand_result=expand_result)
     
     def load_from_dict(self, data: dict) -> None:
         """
-        从字典格式载入 SISO 图结构及默认输入输出节点。
+        Load the SISO graph and its default input and output nodes.
 
-        约定:
-            data["edges"] = [(u, v, gain), ...]
-            data["source"] = 输入节点
-            data["sink"]   = 输出节点
+        data["edges"] contains (u, v, gain) tuples. The keys "source" and
+        "sink" identify the input and output nodes, respectively.
         """
         super().load_from_dict(data)
 
@@ -379,26 +372,25 @@ class MasonSolver(BaseSFGSolver):
         output: Node,
         expand_result: bool = False
     ) -> Tuple[Gain, Dict]:
-        # 扰动到输出的传函，本质上仍然是两节点之间的 Mason 求解。
+        # Treat the disturbance node as the input to Mason's formula.
         return self.transfer_function(disturbance, output, expand_result=expand_result)
     
     def solve(self, expand_result: bool = False) -> Tuple[Gain, Dict]:
         """
-        使用 load_from_dict 中记录的默认 source/sink 求解。
+        Solve for the default source and sink set by load_from_dict.
         """
         return super().solve(expand_result=expand_result)
         
 class ShannonHappSolver(BaseSFGSolver):
     """
-    SISO Shannon-Happ Formula Solver
+    Solve a SISO signal flow graph using the Shannon-Happ method.
 
-    核心流程：
-    1. 将原始开型信号流图闭合：sink -> source 增加一条增益 1/T 的支路
-    2. 在闭图中枚举全部简单回路
-    3. 构造 Shannon-Happ 特征方程：
+    1. Close the graph with an edge of gain 1/T from sink to source.
+    2. Enumerate the simple loops in the closed graph.
+    3. Form the characteristic equation
            1 - ΣLi + ΣLiLj - ΣLiLjLk + ... = 0
-       其中高阶项只保留互不接触回路组合
-    4. 对 T 求解，得到总传递函数
+       using only pairwise non-touching loops in each product.
+    4. Solve for the transfer function T.
     """
 
     def closed_loop_expression(
@@ -408,18 +400,15 @@ class ShannonHappSolver(BaseSFGSolver):
         T_symbol: str = "T",
     ) -> tuple[sp.Expr, sp.Symbol, list[list[str]], dict[str, Any]]:
         """
-        构造闭图后的 Shannon-Happ 特征表达式 expr，
-        满足 expr = 0。
+        Build the characteristic expression for the closed graph.
 
-        返回：
-            expr        : 闭图特征表达式
-            T           : 传函符号
-            closed_loops: 闭图中所有回路
-            debug_info  : 调试信息
+        Return (expr, T, closed_loops, debug_info). The equation expr = 0
+        determines the transfer function T. The last two items contain the
+        simple loops of the closed graph and the details of the derivation.
         """
         T = sp.Symbol(T_symbol)
 
-        # ---- 备份原图状态，临时闭图，算完后恢复 ----
+        # A temporary closing edge would overwrite an existing edge in a DiGraph.
         if self.G.has_edge(sink, source):
             raise ValueError(
                 f"原图中已存在边 {sink} -> {source}，"
@@ -465,7 +454,7 @@ class ShannonHappSolver(BaseSFGSolver):
             }
 
         finally:
-            # 恢复原图
+            # Remove the temporary edge even if the calculation fails.
             self.G.remove_edge(sink, source)
 
         return sp.simplify(expr), T, closed_loops, debug_info
@@ -479,19 +468,30 @@ class ShannonHappSolver(BaseSFGSolver):
         pick_physical: bool = True,
     ) -> tuple[sp.Expr, dict[str, Any]]:
         """
-        计算总传递函数 T = sink / source
+        Compute the transfer function T from source to sink.
 
-        参数：
-            source       : 输入节点
-            sink         : 输出节点
-            expand_result: 是否展开结果
-            T_symbol     : Shannon-Happ 中使用的未知传函符号
-            pick_physical: 若解出多个分支，是否自动选取更“物理”的那个
+        Parameters
+        ----------
+        source : str
+            Input node.
+        sink : str
+            Output node.
+        expand_result : bool, optional
+            Expand the final symbolic expression.
+        T_symbol : str, optional
+            Name of the unknown transfer function in the characteristic equation.
+        pick_physical : bool, optional
+            Prefer solutions that no longer depend on T, then minimize the
+            operation count. If False, use the first solution.
 
-        返回：
-            (T_expr, debug_info)
+        Returns
+        -------
+        T_expr : sympy.Expr
+            The transfer function.
+        debug_info : dict
+            The paths, loops, characteristic equation and candidate solutions.
         """
-        # 可选：先检查原图确实存在 source -> sink 的前向通路
+        # Check reachability before adding the closing edge.
         paths = self.forward_paths(source, sink)
         if not paths:
             raise ValueError(f"从 {source} 到 {sink} 没有前向通路")
@@ -508,25 +508,24 @@ class ShannonHappSolver(BaseSFGSolver):
         if not sols:
             raise ValueError("Shannon-Happ 方程未能解出传递函数")
 
-        # 一般情况下应该只有一个合理分支
+        # The characteristic equation usually has a unique solution.
         T_expr: Optional[sp.Expr] = None
 
         if len(sols) == 1:
             T_expr = sp.simplify(sols[0])
         else:
-            # 有时 solve 可能返回多个形式分支，尽量挑一个不含 1/T 循环残留、
-            # 且形式更像标准传函的表达式
+            # Simplify each candidate before comparing the solution branches.
             simplified_sols = [sp.simplify(sol) for sol in sols]
 
             if pick_physical:
                 candidates = []
                 for sol in simplified_sols:
-                    # 倾向选取不再含 T 的、自由符号中不含 T 的解
+                    # Prefer explicit solutions with no remaining dependence on T.
                     if T not in sol.free_symbols:
                         candidates.append(sol)
 
                 if candidates:
-                    # 取复杂度较低的那个
+                    # Select the expression with the fewest operations.
                     T_expr = min(candidates, key=sp.count_ops)
                 else:
                     T_expr = min(simplified_sols, key=sp.count_ops)
@@ -564,7 +563,7 @@ class ShannonHappSolver(BaseSFGSolver):
         pick_physical: bool = True,
     ) -> tuple[sp.Expr, dict[str, Any]]:
         """
-        使用 load_from_dict 中记录的默认 source/sink 求解。
+        Solve for the default source and sink set by load_from_dict.
         """
         if self.source is None or self.sink is None:
             raise ValueError("请先调用 load_from_dict 设置 source 和 sink")

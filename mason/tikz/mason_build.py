@@ -6,8 +6,10 @@ from collections import defaultdict
 
 def fmt_node_label(name: str) -> str:
     """
-    把节点名转成更适合 LaTeX 显示的形式。
-    例如:
+    Format a node name as a LaTeX label, using a subscript for trailing digits.
+
+    Examples
+    --------
         R1 -> R_1
         n2 -> n_2
         C1 -> C_1
@@ -22,8 +24,10 @@ def fmt_node_label(name: str) -> str:
 
 def fmt_gain(gain: str) -> str:
     """
-    把 gain 字符串转成数学模式标签。
-    例如:
+    Format a branch gain as a LaTeX math label.
+
+    Examples
+    --------
         G1     -> $G_1$
         -a11   -> $-a_{11}$
         H_1b   -> $H_{1b}$
@@ -73,10 +77,10 @@ def fmt_gain(gain: str) -> str:
 
 def node_group(name: str) -> str:
     """
-    简单分组：
-    n* -> 上支路
-    m* -> 下支路
-    其他 -> 特殊点
+    Classify nodes by the first letter of their names.
+
+    The upper branch uses 'n', the lower branch uses 'm', and all other
+    nodes belong to the 'other' group.
     """
     if name.startswith("n"):
         return "n"
@@ -96,8 +100,10 @@ def is_disturbance_edge(s: str, t: str) -> bool:
 
 def is_same_branch_feedback(s: str, t: str) -> bool:
     """
-    同一支路、且编号从大到小，视作反馈。
-    n3 -> n1, m3 -> m1 这种。
+    Identify feedback edges such as n3 -> n1 or m3 -> m1.
+
+    Both nodes must lie on the same branch, with the target index
+    smaller than the source index.
     """
     gs, gt = node_group(s), node_group(t)
     if gs != gt or gs not in {"n", "m"}:
@@ -113,7 +119,7 @@ def is_cross_coupling(s: str, t: str) -> bool:
 
 def is_forward_edge(s: str, t: str) -> bool:
     """
-    同支路、编号递增，视作主通道边。
+    Identify edges that follow increasing node indices on the same branch.
     """
     gs, gt = node_group(s), node_group(t)
     if gs != gt or gs not in {"n", "m"}:
@@ -124,8 +130,10 @@ def is_forward_edge(s: str, t: str) -> bool:
 
 def parse_node(name: str):
     """
-    返回 (prefix, index)
-    例如:
+    Return (prefix, index). The index is None for an unnumbered node.
+
+    Examples
+    --------
         n3 -> ("n", 3)
         R1 -> ("R", 1)
         D  -> ("D", None)
@@ -272,32 +280,30 @@ def auto_positions(edges, x_gap=2.0, y_gap=3.0):
         else:
             others.append(node)
 
-    # 每组内部按编号排序，没有编号的放最后
+    # Sort each group by index, placing unnumbered nodes last.
     for k in groups:
         groups[k].sort(key=lambda x: (x[1] is None, x[1]))
 
     positions = {}
 
-    # 先处理 n 支路：R -> n -> C
+    # Reserve separate rows for the two branches and the disturbance inputs.
     n_y = y_gap
     m_y = 0.0
     d_y = -2.0
 
-    # ---- 上支路 ----
+    # Upper branch (R1 -> n nodes -> C1)
     n_chain = [node for node, _ in groups["n"]]
     r_nodes = [node for node, _ in groups["R"]]
     c_nodes = [node for node, _ in groups["C"]]
 
-    # 简单策略：
-    # R1 放在 n1 左边
-    # C1 放在 n链右边
+    # Leave space for R1 on the left and place C1 after the last n node.
     n_x_start = 2.0
 
     for i, node in enumerate(n_chain):
         positions[node] = (n_x_start + i * x_gap, n_y)
 
-    # 先假定 R1 对应上支路，R2 对应下支路；C1 对应上支路，C2 对应下支路
-    # 这是你当前命名体系下最自然的默认规则
+    # Assign the first input and output to the upper branch (R1, C1)
+    # and the second pair to the lower branch (R2, C2).
     r_sorted = [node for node, _ in groups["R"]]
     c_sorted = [node for node, _ in groups["C"]]
     m_chain = [node for node, _ in groups["m"]]
@@ -307,7 +313,7 @@ def auto_positions(edges, x_gap=2.0, y_gap=3.0):
     if len(c_sorted) >= 1:
         positions[c_sorted[0]] = (n_x_start + len(n_chain) * x_gap, n_y)
 
-    # ---- 下支路 ----
+    # Lower branch (R2 -> m nodes -> C2)
     m_x_start = 2.0
     for i, node in enumerate(m_chain):
         positions[node] = (m_x_start + i * x_gap, m_y)
@@ -317,13 +323,12 @@ def auto_positions(edges, x_gap=2.0, y_gap=3.0):
     if len(c_sorted) >= 2:
         positions[c_sorted[1]] = (m_x_start + len(m_chain) * x_gap, m_y)
 
-    # ---- 扰动 ----
+    # Stack disturbance inputs below the lower branch.
     d_nodes = [node for node, _ in groups["D"]]
     for i, node in enumerate(d_nodes):
         positions[node] = (0.0, d_y - i * 1.5)
 
-    # ---- 其他未知节点 ----
-    # 先放在中间层，避免炸掉
+    # Place unrecognized nodes on a separate row below the two branches.
     for i, node in enumerate(sorted(others)):
         positions[node] = (2.0 + i * x_gap, -y_gap)
 
@@ -331,8 +336,7 @@ def auto_positions(edges, x_gap=2.0, y_gap=3.0):
 
 def default_positions() -> dict[str, tuple[float, float]]:
     """
-    先给你一套适配当前数据的固定布局。
-    以后你可以再抽成 layout preset。
+    Return the fixed layout for two three-node branches and a disturbance input.
     """
     return {
         "R1": (0, 3), "n1": (2, 3), "n2": (4, 3), "n3": (6, 3), "C1": (8, 3),
@@ -430,8 +434,8 @@ def cross_coupling_style(
     span = max(abs(dx), 1.0)
     looseness = 0.55 + 0.04 * span
 
-    # 就近原则：目标在右边就从右侧出入，目标在左边就从左侧出入
-    # 同时保留一点上下倾角，避免贴着节点边缘滑出去
+    # Route both ends on the right for a target to the right, otherwise on
+    # the left. Tilt the curve slightly to keep it clear of the node borders.
     if dx >= 0:
         if node_group(s) == "n" and node_group(t) == "m":
             return -18, 18, "midway,right", looseness
@@ -451,9 +455,9 @@ def edge_to_tikz(
     style_overrides: dict[tuple[str, str], dict] | None = None,
 ) -> str:
     """
-    核心：按边类型自动生成更接近人工排版的 \\draw 语句。
+    Generate a TikZ \\draw command using the routing rule for this edge type.
 
-    style_overrides 用来覆盖默认规则，例如：
+    An entry in style_overrides can replace the default routing for an edge.
         {
             ("n3", "m2"): {"mode": "straight", "node_opt": "pos=0.38,right"},
         }
@@ -463,7 +467,7 @@ def edge_to_tikz(
 
     label = fmt_gain(g)
 
-    # 允许手工覆盖模式
+    # Apply an explicit routing mode before checking the automatic rules.
     mode = override.get("mode")
 
     if mode == "straight":
@@ -481,7 +485,7 @@ def edge_to_tikz(
         looseness_opt = rf",looseness={looseness}" if looseness is not None else ""
         return rf"\draw ({s}) to[out={out_angle},in={in_angle}{looseness_opt}] node[{node_opt}] {{{label}}} ({t});"
 
-    # 0) 成对双向边：给单回路侧支路留出左右两条通道，避免完全重合
+    # 0) Separate opposite edges of a local loop so both arrows remain visible.
     dx, dy = edge_direction(s, t, positions)
     if is_reverse_pair(s, t, edge_pairs) and abs(dy) > 0.5 and abs(dx) <= 1.8:
         out_angle, in_angle, node_opt, looseness = paired_loop_edge_style(s, t, positions)
@@ -490,11 +494,11 @@ def edge_to_tikz(
             rf"node[{with_edge_label_style(node_opt)}] {{{label}}} ({t});"
         )
 
-    # 1) 扰动输入
+    # 1) Disturbance input
     if is_disturbance_edge(s, t):
         return rf"\draw ({s}) -- node[{with_edge_label_style('midway,left')}] {{{label}}} ({t});"
 
-    # 2) 同支路反馈
+    # 2) Feedback within a branch
     if is_same_branch_feedback(s, t):
         out_angle, in_angle, node_opt, looseness = feedback_angles(s, t, positions)
         return (
@@ -502,7 +506,7 @@ def edge_to_tikz(
             rf"node[{with_edge_label_style(node_opt)}] {{{label}}} ({t});"
         )
 
-    # 3) 交叉耦合
+    # 3) Cross-coupling between branches
     if is_cross_coupling(s, t):
         out_angle, in_angle, node_opt, looseness = cross_coupling_style(s, t, positions)
         return (
@@ -510,11 +514,11 @@ def edge_to_tikz(
             rf"node[{with_edge_label_style(node_opt)}] {{{label}}} ({t});"
         )
 
-    # 4) 主通道
+    # 4) Forward edge along the main path
     if is_forward_edge(s, t):
         return rf"\draw ({s}) -- node[{with_edge_label_style('midway,above')}] {{{label}}} ({t});"
 
-    # 5) 其他默认
+    # 5) Default routing for all remaining edges
     return rf"\draw ({s}) -- node[{with_edge_label_style(straight_label_opt(s, t, positions))}] {{{label}}} ({t});"
 
 

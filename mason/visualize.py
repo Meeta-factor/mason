@@ -47,7 +47,7 @@ def normalize_entry(
 
 def show_result_mason(info: Dict[str, Any]) -> None:
     """
-    显示 Mason 求解结果
+    Display the derivation and result of Mason's gain formula.
     """
     display(Math(r"\textbf{Loops}"))
     for i, l in enumerate(info["loops"], 1):
@@ -134,7 +134,7 @@ def show_result_mason(info: Dict[str, Any]) -> None:
 
 def show_result_shannon(info: Dict[str, Any]) -> None:
     """
-    显示 Shannon-Happ 求解结果
+    Display the Shannon-Happ characteristic equation and its solution.
     """
     display(Math(r"\textbf{Closed Graph Loops}"))
     for i, l in enumerate(info["closed_loops"], 1):
@@ -152,7 +152,7 @@ def show_result_shannon(info: Dict[str, Any]) -> None:
 
     display(Math(r"\textbf{Characteristic Equation}"))
 
-    # 建立闭图 loop -> L_i 编号映射
+    # Map each loop in the closed graph to its label L_i.
     loop_labels = {}
     for i, l in enumerate(info["closed_loops"], 1):
         key = tuple(l["loop"])
@@ -276,7 +276,7 @@ def show_result(
     
 def solve_and_show(solver: Any, expand_result: bool = False):
     """
-    对已经 load_from_dict 的 solver 进行求解并显示结果。
+    Solve and display the model previously loaded with load_from_dict.
     """
     T, info = solver.solve(expand_result=expand_result, return_info=True)
     show_result(info)
